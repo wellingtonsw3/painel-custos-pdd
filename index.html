@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Praça do Dinheiro • Controle de Custos</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #070d19;
@@ -36,7 +37,6 @@
 
     .container { max-width: 1120px; margin: 0 auto; }
 
-    /* Topbar do Protótipo */
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -159,7 +159,7 @@
     .connect-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     .connect-row input {
       flex: 1;
-      min-width: 260px;
+      min-width: 240px;
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
@@ -178,7 +178,88 @@
       cursor: pointer;
     }
 
-    /* Resumo de Saldos Reais */
+    /* Próximo Post & Grade de Horários */
+    .next-post-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(18, 30, 54, 0.95));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+    .next-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #34d399;
+      font-weight: 800;
+    }
+    .next-main {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+    .next-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .next-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .countdown-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #facc15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 8px;
+    }
+    .sched-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.8rem;
+    }
+    .sched-item.is-next {
+      border-color: var(--green);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .sched-item.is-done { opacity: 0.65; }
+    .sched-time { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .sched-slot { color: var(--muted); font-size: 0.75rem; }
+    .sched-topic { font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; }
+    .sched-st {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .st-next { background: var(--green-bg); color: #34d399; }
+    .st-done { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+    .st-pend { background: rgba(250, 204, 21, 0.12); color: #facc15; }
+
     .balances-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -197,7 +278,6 @@
     .bal-main { font-size: 1.4rem; font-weight: 800; margin-top: 4px; }
     .bal-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
 
-    /* Tabela de Execuções (Estilo Protótipo) */
     .section-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -242,7 +322,129 @@
     .kind-imagem { background: var(--purple-bg); color: var(--purple); }
     .kind-video { background: var(--rose-bg); color: var(--rose); }
 
-    /* Parâmetros & Projeções (Estilo Protótipo) */
+    .period-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .period-tabs {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .period-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .period-tab.active {
+      background: #1d2d4a;
+      color: #facc15;
+    }
+
+    .period-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 860px) { .period-cards { grid-template-columns: 1fr; } }
+
+    .p-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+    .p-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .p-card-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .p-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .p-tag-x { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+    .p-tag-g { background: rgba(167, 139, 250, 0.16); color: #a78bfa; }
+    .p-tag-t { background: rgba(250, 204, 21, 0.16); color: #facc15; }
+    .p-val-main { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .p-val-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 860px) { .charts-row { grid-template-columns: 1fr; } }
+
+    .chart-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+    .chart-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .chart-panel-head span:last-child { text-transform: none; font-weight: 600; font-size: 0.76rem; }
+    .chart-canvas-wrap { position: relative; height: 220px; width: 100%; }
+
+    .log-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+    .log-table-wrap { overflow-x: auto; margin-top: 10px; }
+    table.log-tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    table.log-tbl th {
+      text-align: left;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.log-tbl td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
     .params-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -357,10 +559,11 @@
     </header>
 
     <div class="connect-panel" id="connectPanel">
-      <div style="font-size:0.88rem; font-weight:700;">CSV Público da aba <code>Controle_Custos</code> (Google Sheets)</div>
-      <div class="brand-sub">Arquivo → Compartilhar → Publicar na web → aba <strong>Controle_Custos</strong> → <strong>CSV</strong></div>
+      <div style="font-size:0.88rem; font-weight:700;">CSV Público da aba <code>Controle_Custos</code> (e opcionalmente <code>Grade_Mix</code>)</div>
+      <div class="brand-sub">Arquivo → Compartilhar → Publicar na web → aba desejada → <strong>CSV</strong></div>
       <div class="connect-row">
-        <input type="text" id="csvUrlInput" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
+        <input type="text" id="csvUrlInput" placeholder="CSV Controle_Custos: https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
+        <input type="text" id="gradeUrlInput" placeholder="CSV Grade_Mix (opcional): https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
         <button class="btn-primary" onclick="applyCsvUrl()">Conectar & Atualizar</button>
       </div>
     </div>
@@ -384,6 +587,25 @@
       </div>
     </section>
 
+    <!-- Próximo Post & Grade de Horários -->
+    <section class="section-card">
+      <div class="next-post-banner">
+        <div>
+          <div class="next-label">Próximo Post a Ser Inserido</div>
+          <div class="next-main" id="nextPostTitle">Carregando próximo horário...</div>
+          <div class="next-sub" id="nextPostSub">Fuso America/Sao_Paulo</div>
+        </div>
+        <div class="next-right">
+          <span class="kind-badge kind-texto" id="nextPostBadge">Texto</span>
+          <div class="countdown-pill" id="nextPostCountdown">--:--</div>
+        </div>
+      </div>
+
+      <div class="section-title">Grade de Horários</div>
+      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília (BRT)</div>
+      <div class="schedule-grid" id="scheduleGrid"></div>
+    </section>
+
     <!-- Histórico de Execuções -->
     <section class="section-card">
       <div class="section-title">Execuções & Custos por Postagem</div>
@@ -391,7 +613,92 @@
       <div class="exec-list" id="execList"></div>
     </section>
 
-    <!-- Parâmetros e Projeções -->
+    <!-- Detalhamento por Período + Gráficos + Tabela -->
+    <section class="section-card">
+      <div class="period-head">
+        <div class="section-title" style="margin-bottom:0;">Detalhamento por Período</div>
+        <div class="period-tabs" id="periodTabs">
+          <button class="period-tab active" data-period="post">Por Post (Média)</button>
+          <button class="period-tab" data-period="day">Hoje</button>
+          <button class="period-tab" data-period="week">Semana (7d)</button>
+          <button class="period-tab" data-period="month">Mês Atual</button>
+        </div>
+      </div>
+
+      <div class="period-cards">
+        <div class="p-card">
+          <div class="p-card-top">
+            <span class="p-card-title" id="pTitleX">X API • Por Post (Média)</span>
+            <span class="p-tag p-tag-x">X API</span>
+          </div>
+          <div class="p-val-main" id="pMainX">R$ 0,000</div>
+          <div class="p-val-sub" id="pSubX">US$ 0,0000</div>
+        </div>
+
+        <div class="p-card">
+          <div class="p-card-top">
+            <span class="p-card-title" id="pTitleG">Google AI • Por Post (Média)</span>
+            <span class="p-tag p-tag-g">GEMINI</span>
+          </div>
+          <div class="p-val-main" id="pMainG">R$ 0,000</div>
+          <div class="p-val-sub" id="pSubG">US$ 0,0000</div>
+        </div>
+
+        <div class="p-card">
+          <div class="p-card-top">
+            <span class="p-card-title" id="pTitleT">Total • Por Post (Média)</span>
+            <span class="p-tag p-tag-t">CONSOLIDADO</span>
+          </div>
+          <div class="p-val-main" id="pMainT">R$ 0,000</div>
+          <div class="p-val-sub" id="pSubT">0 execuções no recorte</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-panel">
+          <div class="chart-panel-head">
+            <span>Evolução Diária de Custos (R$)</span>
+            <span>Últimos 14 dias</span>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="dailyCostsChart"></canvas></div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-panel-head">
+            <span>Peso por Serviço (R$)</span>
+            <span>Acumulado</span>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="serviceWeightChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="log-panel">
+        <div class="chart-panel-head" style="margin-bottom:4px;">
+          <span>Últimas Execuções Registradas</span>
+          <span>Top 20 mais recentes</span>
+        </div>
+        <div class="log-table-wrap">
+          <table class="log-tbl">
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Slot</th>
+                <th>Status</th>
+                <th>USD/BRL</th>
+                <th>Tokens (In/Out)</th>
+                <th>Imgs</th>
+                <th>Gemini (R$)</th>
+                <th>X API (R$)</th>
+                <th>Total (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="recentLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Parâmetros & Projeções -->
     <section class="section-card">
       <div class="section-title">Parâmetros & Projeções de Consumo</div>
       <div class="section-sub">Ajuste a cadência diária e os custos unitários reais do seu painel X</div>
@@ -469,29 +776,50 @@
   </div>
 
   <script>
-    // Cole aqui o link CSV publicado da aba Controle_Custos (opcional se usar o botão Conectar Planilha)
     const DEFAULT_CSV_URL = "";
+    const DEFAULT_GRADE_CSV_URL = "";
+
+    const DEFAULT_SCHEDULE = [
+      { slot: "01", time: "08:30", topic: "Loop MP4 Abertura de Mercado", kind: "Vídeo", weekend: true },
+      { slot: "02", time: "10:00", topic: "Pulso da manhã / Câmbio & Juros", kind: "Texto", weekend: true },
+      { slot: "03", time: "11:00", topic: "Resumo macro: Câmbio e Commodities", kind: "Texto", weekend: false },
+      { slot: "04", time: "12:00", topic: "Agenda corporativa & destaques", kind: "Texto", weekend: false },
+      { slot: "05", time: "12:30", topic: "Leitura rápida do investidor PF", kind: "Texto", weekend: true },
+      { slot: "06", time: "13:00", topic: "Meme Pop-Art: Rotina do mercado", kind: "Imagem", weekend: true },
+      { slot: "07", time: "14:00", topic: "Fluxo da tarde / B3 e exterior", kind: "Texto", weekend: false },
+      { slot: "08", time: "15:00", topic: "Loop MP4 Radar de Mercado", kind: "Vídeo", weekend: false },
+      { slot: "09", time: "15:30", topic: "Curiosidade histórica / Educação", kind: "Texto", weekend: true },
+      { slot: "10", time: "16:30", topic: "Reta final do pregão B3", kind: "Texto", weekend: false },
+      { slot: "11", time: "17:30", topic: "Loop MP4 Fechamento do Dia", kind: "Vídeo", weekend: false },
+      { slot: "12", time: "19:00", topic: "Reflexão sobre liquidez e paciência", kind: "Texto", weekend: true },
+      { slot: "13", time: "20:30", topic: "Panorama noturno & cripto/macro", kind: "Texto", weekend: true },
+      { slot: "14", time: "21:30", topic: "Fechamento da noite do investidor", kind: "Texto", weekend: true },
+    ];
 
     const DEMO_ROWS = [
-      { dt: "2026-11-23 15:00", slot: "Slot 09", desc: "Curiosidade histórica sobre inflação", kind: "Texto", tokIn: 460, tokOut: 190, gemBrl: 0.0012, xBrl: 0.0585 },
-      { dt: "2026-11-20 13:00", slot: "Slot 06", desc: "Meme Pop-Art: Reserva de emergência", kind: "Imagem", tokIn: 520, tokOut: 170, gemBrl: 0.1182, xBrl: 0.0878 },
-      { dt: "2026-11-19 08:30", slot: "Slot 01", desc: "Loop MP4 Abertura de Mercado", kind: "Vídeo", tokIn: 580, tokOut: 160, gemBrl: 0.0012, xBrl: 0.1053 },
-      { dt: "2026-11-18 19:00", slot: "Slot 12", desc: "Reflexão sobre liquidez e paciência", kind: "Texto", tokIn: 430, tokOut: 140, gemBrl: 0.0011, xBrl: 0.0585 },
-      { dt: "2026-11-17 11:00", slot: "Slot 03", desc: "Resumo macro: Câmbio e Commodities", kind: "Texto", tokIn: 650, tokOut: 205, gemBrl: 0.0015, xBrl: 0.0585 },
-      { dt: "2026-11-13 13:00", slot: "Slot 06", desc: "Meme Pop-Art: Olhando o home broker a cada 5 min", kind: "Imagem", tokIn: 500, tokOut: 160, gemBrl: 0.1182, xBrl: 0.0878 },
-      { dt: "2026-11-12 08:30", slot: "Slot 01", desc: "Loop MP4 Abertura de Mercado", kind: "Vídeo", tokIn: 595, tokOut: 168, gemBrl: 0.0013, xBrl: 0.1053 },
-      { dt: "2026-11-10 19:00", slot: "Slot 12", desc: "Reflexão sobre diversificação real", kind: "Texto", tokIn: 400, tokOut: 135, gemBrl: 0.0010, xBrl: 0.0585 },
-      { dt: "2026-11-05 13:00", slot: "Slot 06", desc: "Meme Pop-Art: FIIs pingando na conta", kind: "Imagem", tokIn: 490, tokOut: 175, gemBrl: 0.1182, xBrl: 0.0878 }
+      { dt: "2026-11-23 15:00", slot: "Slot 09", desc: "Curiosidade histórica sobre inflação", kind: "Texto", status: "PUBLICADO", usdBrl: 5.85, tokIn: 460, tokOut: 190, imgs: 0, gemBrl: 0.0012, xBrl: 0.0585 },
+      { dt: "2026-11-20 13:00", slot: "Slot 06", desc: "Meme Pop-Art: Reserva de emergência", kind: "Imagem", status: "PUBLICADO", usdBrl: 5.85, tokIn: 520, tokOut: 170, imgs: 1, gemBrl: 0.1182, xBrl: 0.0878 },
+      { dt: "2026-11-19 08:30", slot: "Slot 01", desc: "Loop MP4 Abertura de Mercado", kind: "Vídeo", status: "PUBLICADO", usdBrl: 5.85, tokIn: 580, tokOut: 160, imgs: 0, gemBrl: 0.0012, xBrl: 0.1053 },
+      { dt: "2026-11-18 19:00", slot: "Slot 12", desc: "Reflexão sobre liquidez e paciência", kind: "Texto", status: "PUBLICADO", usdBrl: 5.85, tokIn: 430, tokOut: 140, imgs: 0, gemBrl: 0.0011, xBrl: 0.0585 },
+      { dt: "2026-11-17 11:00", slot: "Slot 03", desc: "Resumo macro: Câmbio e Commodities", kind: "Texto", status: "PUBLICADO", usdBrl: 5.85, tokIn: 650, tokOut: 205, imgs: 0, gemBrl: 0.0015, xBrl: 0.0585 },
+      { dt: "2026-11-13 13:00", slot: "Slot 06", desc: "Meme Pop-Art: Olhando o home broker a cada 5 min", kind: "Imagem", status: "PUBLICADO", usdBrl: 5.85, tokIn: 500, tokOut: 160, imgs: 1, gemBrl: 0.1182, xBrl: 0.0878 },
+      { dt: "2026-11-12 08:30", slot: "Slot 01", desc: "Loop MP4 Abertura de Mercado", kind: "Vídeo", status: "PUBLICADO", usdBrl: 5.85, tokIn: 595, tokOut: 168, imgs: 0, gemBrl: 0.0013, xBrl: 0.1053 },
+      { dt: "2026-11-10 19:00", slot: "Slot 12", desc: "Reflexão sobre diversificação real", kind: "Texto", status: "PUBLICADO", usdBrl: 5.85, tokIn: 400, tokOut: 135, imgs: 0, gemBrl: 0.0010, xBrl: 0.0585 },
+      { dt: "2026-11-05 13:00", slot: "Slot 06", desc: "Meme Pop-Art: FIIs pingando na conta", kind: "Imagem", status: "PUBLICADO", usdBrl: 5.85, tokIn: 490, tokOut: 175, imgs: 1, gemBrl: 0.1182, xBrl: 0.0878 }
     ];
 
     let appState = {
       currency: "BRL",
+      period: "post",
       isLive: false,
       rows: DEMO_ROWS,
+      schedule: DEFAULT_SCHEDULE,
       xInitialUsd: 9.95,
       xTopupUsd: 0,
       gInitialBrl: 200.0,
       gTopupBrl: 0,
+      dailyChart: null,
+      serviceChart: null,
     };
 
     function num(val, def = 0) {
@@ -543,10 +871,16 @@
 
     function applyCsvUrl() {
       const u = document.getElementById("csvUrlInput").value.trim();
-      if (!u) return;
-      localStorage.setItem("pdd_sheet_csv", u);
+      const g = document.getElementById("gradeUrlInput").value.trim();
+      if (u) {
+        localStorage.setItem("pdd_sheet_csv", u);
+        fetchSheetData(u);
+      }
+      if (g) {
+        localStorage.setItem("pdd_grade_csv", g);
+        fetchGradeData(g);
+      }
       document.getElementById("connectPanel").classList.remove("open");
-      fetchSheetData(u);
     }
 
     function parseCsv(text) {
@@ -569,6 +903,46 @@
     function normKey(s) {
       return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    }
+
+    async function fetchGradeData(url) {
+      if (!url) return;
+      try {
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`);
+        if (!res.ok) return;
+        const matrix = parseCsv(await res.text());
+        if (matrix.length < 2) return;
+        const headers = matrix[0].map(normKey);
+        const parsed = [];
+        for (let r = 1; r < matrix.length; r++) {
+          const obj = {};
+          headers.forEach((h, i) => { obj[h] = (matrix[r][i] || "").trim(); });
+          const ativo = String(obj.ativo || obj.status || "SIM").toUpperCase();
+          if (["NAO", "NÃO", "NO", "FALSE", "0", "INATIVO", "OFF"].includes(ativo)) continue;
+          const slot = String(obj.slot_id || obj.id || obj.slot || "").padStart(2, "0");
+          const time = String(obj.horario || obj.hora || "").trim();
+          if (!slot || !/^\d{1,2}:\d{2}$/.test(time)) continue;
+          const tipo = obj.tipo || obj.categoria || obj.pauta || "Postagem";
+          const tag = String(obj.tag_midia || "").toLowerCase();
+          const usaMidia = ["SIM", "YES", "TRUE", "1"].includes(String(obj.usa_midia || obj.midia || "").toUpperCase());
+          const kind = !usaMidia ? "Texto" : (tag === "meme" || tipo.toUpperCase().includes("MEME") ? "Imagem" : "Vídeo");
+          const wkSlots = ["02", "05", "06", "09", "12", "13", "14"];
+          parsed.push({
+            slot,
+            time: time.padStart(5, "0"),
+            topic: tipo,
+            kind,
+            weekend: wkSlots.includes(slot),
+          });
+        }
+        if (parsed.length > 0) {
+          appState.schedule = parsed;
+          renderSchedule();
+        }
+      } catch (e) {
+        console.warn("Grade CSV não carregada:", e);
+      }
     }
 
     async function fetchSheetData(url) {
@@ -611,8 +985,11 @@
               slot: `Slot ${slotNum}`,
               desc: obj.observacao || obj.status_execucao || "Execução registrada",
               kind,
+              status: (obj.status_execucao || "OK").trim(),
+              usdBrl: num(obj.usd_brl, getFx()),
               tokIn: Math.round(num(obj.tokens_in, 0)),
               tokOut: Math.round(num(obj.tokens_out, 0)),
+              imgs,
               gemBrl: num(obj.custo_gemini_brl, 0),
               xBrl: num(obj.custo_x_brl, 0),
             });
@@ -630,6 +1007,84 @@
       } catch (e) {
         console.warn("Usando demonstração:", e);
       }
+    }
+
+    function renderSchedule() {
+      const nowSp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const todayStr = nowSp.toLocaleDateString("sv-SE");
+      const isWeekend = nowSp.getDay() === 0 || nowSp.getDay() === 6;
+      const nowMins = nowSp.getHours() * 60 + nowSp.getMinutes();
+
+      const doneTodaySlots = new Set(
+        appState.isLive
+          ? appState.rows
+              .filter(r => r.dt.slice(0, 10) === todayStr)
+              .map(r => r.slot.replace(/\D/g, "").padStart(2, "0"))
+          : []
+      );
+
+      const eligible = appState.schedule.filter(item => (isWeekend ? item.weekend : true));
+      const pool = eligible.length ? eligible : appState.schedule;
+
+      let nextItem = null;
+      let minsUntil = null;
+      let nextDayLabel = "Hoje";
+
+      for (const item of pool) {
+        const [hh, mm] = item.time.split(":").map(Number);
+        const sMins = hh * 60 + mm;
+        if (sMins >= nowMins && !doneTodaySlots.has(item.slot)) {
+          nextItem = item;
+          minsUntil = sMins - nowMins;
+          break;
+        }
+      }
+
+      if (!nextItem) {
+        const tomorrow = new Date(nowSp.getTime() + 86400000);
+        const tomWeekend = tomorrow.getDay() === 0 || tomorrow.getDay() === 6;
+        const tomPool = appState.schedule.filter(item => (tomWeekend ? item.weekend : true));
+        nextItem = (tomPool[0] || appState.schedule[0]);
+        const [hh, mm] = nextItem.time.split(":").map(Number);
+        minsUntil = (24 * 60 - nowMins) + (hh * 60 + mm);
+        nextDayLabel = "Amanhã";
+      }
+
+      const hLeft = Math.floor(minsUntil / 60);
+      const mLeft = minsUntil % 60;
+      const cdStr = hLeft > 0 ? `em ${hLeft}h ${String(mLeft).padStart(2, "0")}min` : `em ${mLeft}min`;
+
+      document.getElementById("nextPostTitle").textContent =
+        `Slot ${nextItem.slot} • ${nextItem.time} BRT (${nextDayLabel}) — ${nextItem.topic}`;
+      document.getElementById("nextPostSub").textContent =
+        `Agora em BRT: ${nowSp.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} • Grade de ${isWeekend ? "Fim de Semana" : "Dia Útil"}`;
+      document.getElementById("nextPostCountdown").textContent = cdStr;
+
+      const badge = document.getElementById("nextPostBadge");
+      badge.textContent = nextItem.kind;
+      badge.className = "kind-badge " + (nextItem.kind === "Imagem" ? "kind-imagem" : (nextItem.kind === "Vídeo" ? "kind-video" : "kind-texto"));
+
+      document.getElementById("scheduleSub").textContent =
+        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} • Fuso America/Sao_Paulo`;
+
+      document.getElementById("scheduleGrid").innerHTML = pool.map(item => {
+        const isNext = nextDayLabel === "Hoje" && nextItem && item.slot === nextItem.slot && item.time === nextItem.time;
+        const isDone = doneTodaySlots.has(item.slot);
+        const itemCls = isNext ? "sched-item is-next" : (isDone ? "sched-item is-done" : "sched-item");
+        const stHtml = isNext
+          ? '<span class="sched-st st-next">Próximo</span>'
+          : (isDone ? '<span class="sched-st st-done">Executado</span>' : '<span class="sched-st st-pend">Agendado</span>');
+        return `
+          <div class="${itemCls}">
+            <div>
+              <span class="sched-time">${item.time}</span>
+              <span class="sched-slot">• Slot ${item.slot} (${item.kind})</span>
+              <div class="sched-topic">${item.topic}</div>
+            </div>
+            ${stHtml}
+          </div>
+        `;
+      }).join("");
     }
 
     function renderExecList() {
@@ -678,6 +1133,130 @@
         : "Modo demonstração (sem execuções reais ainda)";
     }
 
+    function renderPeriodDetail() {
+      const fx = getFx();
+      const rows = appState.rows;
+      const nowSp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const todayStr = nowSp.toLocaleDateString("sv-SE");
+      const monthStr = todayStr.slice(0, 7);
+      const sevenAgoStr = new Date(nowSp.getTime() - 6 * 86400000).toLocaleDateString("sv-SE");
+
+      let subset = rows;
+      let labelSuffix = "Por Post (Média)";
+      let divisor = Math.max(1, rows.length);
+
+      if (appState.period === "day") {
+        subset = rows.filter(r => r.dt.slice(0, 10) === todayStr);
+        labelSuffix = "Hoje";
+        divisor = 1;
+      } else if (appState.period === "week") {
+        subset = rows.filter(r => r.dt.slice(0, 10) >= sevenAgoStr);
+        labelSuffix = "Semana (7d)";
+        divisor = 1;
+      } else if (appState.period === "month") {
+        subset = rows.filter(r => r.dt.slice(0, 7) === monthStr);
+        labelSuffix = "Mês Atual";
+        divisor = 1;
+      }
+
+      const xBrl = subset.reduce((a, b) => a + b.xBrl, 0) / divisor;
+      const gBrl = subset.reduce((a, b) => a + b.gemBrl, 0) / divisor;
+      const tBrl = xBrl + gBrl;
+      const dec = appState.period === "post" ? 3 : 2;
+
+      document.getElementById("pTitleX").textContent = `X API • ${labelSuffix}`;
+      document.getElementById("pMainX").textContent = fmtMoneyFromBrl(xBrl, dec);
+      document.getElementById("pSubX").textContent = fmtUsd(xBrl / fx, 4);
+
+      document.getElementById("pTitleG").textContent = `Google AI • ${labelSuffix}`;
+      document.getElementById("pMainG").textContent = fmtMoneyFromBrl(gBrl, dec);
+      document.getElementById("pSubG").textContent = fmtUsd(gBrl / fx, 4);
+
+      document.getElementById("pTitleT").textContent = `Total • ${labelSuffix}`;
+      document.getElementById("pMainT").textContent = fmtMoneyFromBrl(tBrl, dec);
+      document.getElementById("pSubT").textContent = `${subset.length} execuções no recorte`;
+    }
+
+    function renderCharts() {
+      const byDay = {};
+      appState.rows.forEach(r => {
+        const d = r.dt.slice(0, 10);
+        if (!byDay[d]) byDay[d] = { x: 0, g: 0 };
+        byDay[d].x += r.xBrl;
+        byDay[d].g += r.gemBrl;
+      });
+      const days = Object.keys(byDay).sort().slice(-14);
+
+      if (appState.dailyChart) appState.dailyChart.destroy();
+      appState.dailyChart = new Chart(document.getElementById("dailyCostsChart"), {
+        type: "bar",
+        data: {
+          labels: days.map(d => d.slice(5).split("-").reverse().join("/")),
+          datasets: [
+            { label: "X API (R$)", data: days.map(d => +byDay[d].x.toFixed(4)), backgroundColor: "#38bdf8", borderRadius: 4 },
+            { label: "Google AI (R$)", data: days.map(d => +byDay[d].g.toFixed(4)), backgroundColor: "#a78bfa", borderRadius: 4 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: "#94a3b8", font: { size: 11 } }, grid: { color: "rgba(255,255,255,0.06)" } },
+          },
+          plugins: { legend: { position: "top", labels: { color: "#cbd5e1", boxWidth: 14, font: { size: 11 } } } },
+        },
+      });
+
+      const sumX = appState.rows.reduce((a, b) => a + b.xBrl, 0);
+      const sumG = appState.rows.reduce((a, b) => a + b.gemBrl, 0);
+
+      if (appState.serviceChart) appState.serviceChart.destroy();
+      appState.serviceChart = new Chart(document.getElementById("serviceWeightChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["X API (R$)", "Google AI (R$)"],
+          datasets: [{
+            data: [+sumX.toFixed(4), +sumG.toFixed(4)],
+            backgroundColor: ["#38bdf8", "#a78bfa"],
+            borderColor: "#121e36",
+            borderWidth: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "66%",
+          plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1", boxWidth: 14, font: { size: 11 } } } },
+        },
+      });
+    }
+
+    function renderRecentTable() {
+      const tbody = document.getElementById("recentLogBody");
+      const top20 = appState.rows.slice(0, 20);
+      if (!top20.length || (!appState.isLive && top20.length === 0)) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted);">Nenhuma execução registrada ainda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = top20.map(r => {
+        const tot = r.gemBrl + r.xBrl;
+        return `
+          <tr>
+            <td>${r.dt}</td>
+            <td><strong>${r.slot}</strong></td>
+            <td>${r.status || "PUBLICADO"}</td>
+            <td>${fmtBrl(r.usdBrl || getFx(), 2)}</td>
+            <td>${r.tokIn} / ${r.tokOut}</td>
+            <td>${r.imgs || 0}</td>
+            <td>${fmtBrl(r.gemBrl, 4)}</td>
+            <td>${fmtBrl(r.xBrl, 4)}</td>
+            <td><strong>${fmtBrl(tot, 4)}</strong></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
     function renderProjections() {
       const fx = getFx();
       const postsPerDay = num(document.getElementById("postsPerDaySlider").value, 6);
@@ -688,7 +1267,6 @@
       document.getElementById("postsPerDayLabel").textContent = `${postsPerDay} posts/dia`;
       document.getElementById("imgRatioLabel").textContent = `${Math.round(imgRatio * 100)}%`;
 
-      // Estimativa de IA (~0,00025 USD em tokens por post + ~0,03 USD por imagem IA)
       const iaDayUsd = postsPerDay * (0.00025 + imgRatio * 0.03);
       const xDayUsd = postsPerDay * (xPostUsd + imgRatio * xMediaUsd);
 
@@ -711,20 +1289,39 @@
 
     function renderAll() {
       renderBalances();
+      renderSchedule();
       renderExecList();
+      renderPeriodDetail();
+      renderCharts();
+      renderRecentTable();
       renderProjections();
     }
+
+    document.getElementById("periodTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".period-tab");
+      if (!btn || !btn.dataset.period) return;
+      document.querySelectorAll(".period-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      appState.period = btn.dataset.period;
+      renderPeriodDetail();
+    });
 
     ["fxInput", "postsPerDaySlider", "imgRatioSlider", "initGemUsdInput", "initXUsdInput", "xPostCostInput", "xMediaCostInput"]
       .forEach(id => document.getElementById(id).addEventListener("input", renderAll));
 
     const savedUrl = DEFAULT_CSV_URL || localStorage.getItem("pdd_sheet_csv") || "";
+    const savedGradeUrl = DEFAULT_GRADE_CSV_URL || localStorage.getItem("pdd_grade_csv") || "";
     if (savedUrl) {
       document.getElementById("csvUrlInput").value = savedUrl;
       fetchSheetData(savedUrl);
     }
+    if (savedGradeUrl) {
+      document.getElementById("gradeUrlInput").value = savedGradeUrl;
+      fetchGradeData(savedGradeUrl);
+    }
 
     renderAll();
+    setInterval(renderSchedule, 30000);
   </script>
 </body>
 </html>
