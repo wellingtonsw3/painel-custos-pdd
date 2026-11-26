@@ -1,1 +1,821 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@PracaDoDinheiro • Controle de Custos & Telemetria</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #162033;
+      --border: #1f2d47;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent-x: #38bdf8;
+      --accent-gem: #a78bfa;
+      --accent-gold: #facc15;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #f43f5e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #13203c 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container { max-width: 1220px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #0b1120;
+      font-weight: 800;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      letter-spacing: 0.3px;
+    }
+    h1 { font-size: 1.35rem; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot.warn { background: var(--amber); }
+    .dot.err { background: var(--red); }
+
+    button.btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button.btn:hover { border-color: var(--accent-x); color: var(--accent-x); }
+
+    .alert-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+    .alert-banner.danger {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.5);
+      color: #fecdd3;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 920px) { .grid-3 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .tag-x { background: rgba(56, 189, 248, 0.14); color: var(--accent-x); }
+    .tag-gem { background: rgba(167, 139, 250, 0.14); color: var(--accent-gem); }
+    .tag-gold { background: rgba(250, 204, 21, 0.14); color: var(--accent-gold); }
+
+    .big-num { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px; }
+    .sub-num { font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+    .meta-row strong { color: var(--text); font-weight: 600; }
+
+    .progress-wrap {
+      width: 100%;
+      height: 7px;
+      background: #0b1120;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 12px;
+    }
+    .progress-bar { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    /* Seletor de Período */
+    .period-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--accent-gold);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 920px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-box { position: relative; height: 270px; width: 100%; margin-top: 10px; }
+
+    /* Tabela */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .badge-st {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .st-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .st-dry { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+    .st-warn { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+
+    .config-box {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px dashed rgba(56, 189, 248, 0.4);
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .config-box input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 540px;
+      margin-top: 8px;
+      margin-right: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">@PracaDoDinheiro</div>
+        <div>
+          <h1>Telemetria & Controle de Custos</h1>
+          <div class="subtitle">Conciliação automática • X API + Google AI (Gemini)</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="pill-status">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Carregando planilha...</span>
+        </div>
+        <button class="btn" onclick="loadData()">↻ Atualizar</button>
+      </div>
+    </header>
+
+    <div id="setupBox" class="config-box" style="display:none;">
+      <strong>Vincule o CSV público da aba <code>Controle_Custos</code>:</strong><br />
+      No Google Sheets, vá em <em>Arquivo → Compartilhar → Publicar na web</em>, selecione apenas a aba <strong>Controle_Custos</strong> no formato <strong>CSV</strong> e cole o link abaixo (ou fixe direto na constante <code>CSV_URL</code> no código):<br />
+      <input type="text" id="csvInput" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
+      <button class="btn" onclick="saveCsvUrl()">Salvar e Carregar</button>
+    </div>
+
+    <div id="alertBanner" class="alert-banner"></div>
+
+    <!-- CARDS DE SALDO E AUTONOMIA -->
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Saldo X API (Pré-pago)</span>
+          <span class="tag tag-x">X API</span>
+        </div>
+        <div class="big-num" id="xRemUsd">US$ --</div>
+        <div class="sub-num" id="xRemBrl">≈ R$ -- restantes</div>
+        <div class="progress-wrap"><div class="progress-bar" id="xProg" style="width:100%; background: var(--accent-x);"></div></div>
+        <div class="meta-row"><span>Crédito total + bônus</span><strong id="xTotalUsd">US$ 9,95</strong></div>
+        <div class="meta-row"><span>Gasto acumulado</span><strong id="xSpentUsd">US$ 0,00</strong></div>
+        <div class="meta-row"><span>Autonomia estimada</span><strong id="xDays">-- dias</strong></div>
+        <div class="meta-row" id="xConcRow" style="display:none;"><span>Diferença conciliação</span><strong id="xConcDiff">--</strong></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Saldo Google AI (Gemini)</span>
+          <span class="tag tag-gem">GEMINI API</span>
+        </div>
+        <div class="big-num" id="gRemBrl">R$ --</div>
+        <div class="sub-num" id="gTokensSub">0 tokens in • 0 tokens out • 0 imgs</div>
+        <div class="progress-wrap"><div class="progress-bar" id="gProg" style="width:100%; background: var(--accent-gem);"></div></div>
+        <div class="meta-row"><span>Crédito inicial + recargas</span><strong id="gTotalBrl">R$ 200,00</strong></div>
+        <div class="meta-row"><span>Gasto acumulado</span><strong id="gSpentBrl">R$ 0,00</strong></div>
+        <div class="meta-row"><span>Autonomia estimada</span><strong id="gDays">-- dias</strong></div>
+        <div class="meta-row" id="gConcRow" style="display:none;"><span>Diferença conciliação</span><strong id="gConcDiff">--</strong></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Consolidado & Kill-Switch</span>
+          <span class="tag tag-gold">TOTAL BRL</span>
+        </div>
+        <div class="big-num" id="totSpentBrl">R$ --</div>
+        <div class="sub-num" id="fxSub">Câmbio ref.: R$ 5,75 / USD</div>
+        <div class="progress-wrap"><div class="progress-bar" id="ksProg" style="width:0%; background: var(--accent-gold);"></div></div>
+        <div class="meta-row"><span>Gasto hoje vs. Teto diário</span><strong id="ksText">R$ 0,00 / R$ 15,00</strong></div>
+        <div class="meta-row"><span>Posts publicados</span><strong id="pubCount">0</strong></div>
+        <div class="meta-row"><span>Custo médio / post</span><strong id="avgPerPost">R$ 0,00</strong></div>
+      </div>
+    </section>
+
+    <!-- VISÃO POR PERÍODO (POST / HOJE / SEMANA / MÊS) -->
+    <div class="period-bar">
+      <h2 style="font-size:1.05rem;">Detalhamento por Período</h2>
+      <div class="tabs" id="periodTabs">
+        <button class="tab-btn active" data-period="post">Por Post (Média)</button>
+        <button class="tab-btn" data-period="day">Hoje</button>
+        <button class="tab-btn" data-period="week">Semana (7d)</button>
+        <button class="tab-btn" data-period="month">Mês Atual</button>
+      </div>
+    </div>
+
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="pLabelX">X API • Por Post</span>
+          <span class="tag tag-x">X API</span>
+        </div>
+        <div class="big-num" id="pValX">R$ 0,00</div>
+        <div class="sub-num" id="pSubX">US$ 0,0000</div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="pLabelG">Google AI • Por Post</span>
+          <span class="tag tag-gem">GEMINI</span>
+        </div>
+        <div class="big-num" id="pValG">R$ 0,00</div>
+        <div class="sub-num" id="pSubG">US$ 0,0000</div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="pLabelT">Total • Por Post</span>
+          <span class="tag tag-gold">CONSOLIDADO</span>
+        </div>
+        <div class="big-num" id="pValT">R$ 0,00</div>
+        <div class="sub-num" id="pSubT">0 execuções no recorte</div>
+      </div>
+    </section>
+
+    <!-- GRÁFICOS -->
+    <section class="charts-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Evolução Diária de Custos (R$)</span>
+          <span style="font-size:0.78rem; color:var(--muted);">Últimos 14 dias</span>
+        </div>
+        <div class="chart-box"><canvas id="dailyChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Peso por Serviço (R$)</span>
+          <span style="font-size:0.78rem; color:var(--muted);">Acumulado</span>
+        </div>
+        <div class="chart-box"><canvas id="splitChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- LOG RECENTE -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">Últimas Execuções Registradas</span>
+        <span style="font-size:0.78rem; color:var(--muted);" id="tableHint">Top 20 mais recentes</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Slot</th>
+              <th>Status</th>
+              <th>USD/BRL</th>
+              <th>Tokens (In/Out)</th>
+              <th>Imgs</th>
+              <th>Gemini (R$)</th>
+              <th>X API (R$)</th>
+              <th>Total (R$)</th>
+            </tr>
+          </thead>
+          <tbody id="logTbody">
+            <tr><td colspan="9" style="color:var(--muted);">Aguardando dados...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Cole aqui o link CSV publicado da aba Controle_Custos para deixar fixo no repositório:
+    const DEFAULT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=2009337709&single=true&output=csv";
+
+    let state = {
+      params: {
+        xInitialUsd: 9.95,
+        xTopupUsd: 0,
+        xCheckedUsd: null,
+        gInitialBrl: 200.0,
+        gTopupBrl: 0,
+        gCheckedBrl: null,
+        killSwitchBrl: 15.0,
+        alertDays: 7,
+      },
+      logs: [],
+      period: "post",
+      dailyChart: null,
+      splitChart: null,
+    };
+
+    function getCsvUrl() {
+      return DEFAULT_CSV_URL || localStorage.getItem("pdd_cost_csv_url") || "";
+    }
+
+    function saveCsvUrl() {
+      const val = document.getElementById("csvInput").value.trim();
+      if (!val) return;
+      localStorage.setItem("pdd_cost_csv_url", val);
+      document.getElementById("setupBox").style.display = "none";
+      loadData();
+    }
+
+    function parseNum(raw, def = 0) {
+      if (raw === null || raw === undefined) return def;
+      let s = String(raw).replace(/R\$|US\$|\$/g, "").trim();
+      if (!s) return def;
+      if (s.includes(",") && s.includes(".")) {
+        s = s.lastIndexOf(",") > s.lastIndexOf(".")
+          ? s.replace(/\./g, "").replace(",", ".")
+          : s.replace(/,/g, "");
+      } else if (s.includes(",")) {
+        s = s.replace(",", ".");
+      }
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : def;
+    }
+
+    function fmtBrl(v, dec = 2) {
+      return "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function fmtUsd(v, dec = 2) {
+      return "US$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let cur = "", row = [], inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') {
+          cur += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          row.push(cur);
+          cur = "";
+        } else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(cur);
+          rows.push(row);
+          row = [];
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.length || row.length) {
+        row.push(cur);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function norm(s) {
+      return String(s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_|_$/g, "");
+    }
+
+    async function loadData() {
+      const url = getCsvUrl();
+      const dot = document.getElementById("statusDot");
+      const stTxt = document.getElementById("statusText");
+
+      if (!url) {
+        document.getElementById("setupBox").style.display = "block";
+        dot.className = "dot warn";
+        stTxt.textContent = "Aguardando link CSV";
+        return;
+      }
+
+      try {
+        stTxt.textContent = "Sincronizando...";
+        const sep = url.includes("?") ? "&" : "?";
+        const resp = await fetch(`${url}${sep}_ts=${Date.now()}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const csvText = await resp.text();
+        const matrix = parseCsv(csvText);
+
+        // 1) Lê parâmetros do topo (linhas 1 a 15)
+        for (let r = 0; r < Math.min(16, matrix.length); r++) {
+          const key = norm(matrix[r][0]);
+          const valRaw = (matrix[r][2] || "").trim();
+          if (!key) continue;
+          if (key === "x_api_saldo_inicial_usd" && valRaw) state.params.xInitialUsd = parseNum(valRaw, 9.95);
+          if (key === "x_api_recargas_bonus_adicionais_usd" && valRaw) state.params.xTopupUsd = parseNum(valRaw, 0);
+          if (key === "x_api_saldo_conferido_no_painel_usd") state.params.xCheckedUsd = valRaw ? parseNum(valRaw, null) : null;
+          if (key === "google_ai_saldo_inicial_brl" && valRaw) state.params.gInitialBrl = parseNum(valRaw, 200);
+          if (key === "google_ai_recargas_adicionais_brl" && valRaw) state.params.gTopupBrl = parseNum(valRaw, 0);
+          if (key === "google_ai_saldo_conferido_oficial_brl") state.params.gCheckedBrl = valRaw ? parseNum(valRaw, null) : null;
+          if (key === "kill_switch_teto_diario_brl" && valRaw) state.params.killSwitchBrl = parseNum(valRaw, 15);
+          if (key === "alerta_saldo_baixo_dias_minimos" && valRaw) state.params.alertDays = Math.round(parseNum(valRaw, 7));
+        }
+
+        // 2) Encontra cabeçalho do log de execuções
+        let headerRow = -1;
+        for (let r = 0; r < matrix.length; r++) {
+          const nRow = matrix[r].map(norm);
+          if (nRow.includes("data_hora") && nRow.includes("custo_total_brl")) {
+            headerRow = r;
+            break;
+          }
+        }
+
+        const logs = [];
+        if (headerRow >= 0) {
+          const headers = matrix[headerRow].map(norm);
+          for (let r = headerRow + 1; r < matrix.length; r++) {
+            const cells = matrix[r];
+            if (!cells || !cells.some(c => String(c || "").trim() !== "")) continue;
+            const obj = {};
+            headers.forEach((h, idx) => { obj[h] = cells[idx] || ""; });
+            if (!obj.data_hora) continue;
+            logs.push({
+              data_hora: obj.data_hora.trim(),
+              date_only: obj.data_hora.trim().slice(0, 10),
+              slot_id: obj.slot_id || "-",
+              status: (obj.status_execucao || "").trim(),
+              usd_brl: parseNum(obj.usd_brl, 5.75),
+              tokens_in: Math.round(parseNum(obj.tokens_in, 0)),
+              tokens_out: Math.round(parseNum(obj.tokens_out, 0)),
+              imgs: Math.round(parseNum(obj.imagens_geradas, 0)),
+              gem_usd: parseNum(obj.custo_gemini_usd, 0),
+              gem_brl: parseNum(obj.custo_gemini_brl, 0),
+              x_usd: parseNum(obj.custo_x_usd, 0),
+              x_brl: parseNum(obj.custo_x_brl, 0),
+              tot_brl: parseNum(obj.custo_total_brl, 0),
+            });
+          }
+        }
+
+        state.logs = logs;
+        dot.className = "dot";
+        stTxt.textContent = `Atualizado • ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+        renderAll();
+      } catch (err) {
+        dot.className = "dot err";
+        stTxt.textContent = `Erro ao ler CSV (${err.message})`;
+      }
+    }
+
+    function renderAll() {
+      const { params, logs } = state;
+      const lastFx = logs.length ? logs[logs.length - 1].usd_brl : 5.75;
+
+      const sumXUsd = logs.reduce((a, b) => a + b.x_usd, 0);
+      const sumXBrl = logs.reduce((a, b) => a + b.x_brl, 0);
+      const sumGUsd = logs.reduce((a, b) => a + b.gem_usd, 0);
+      const sumGBrl = logs.reduce((a, b) => a + b.gem_brl, 0);
+      const sumTotBrl = logs.reduce((a, b) => a + b.tot_brl, 0);
+
+      const totTokIn = logs.reduce((a, b) => a + b.tokens_in, 0);
+      const totTokOut = logs.reduce((a, b) => a + b.tokens_out, 0);
+      const totImgs = logs.reduce((a, b) => a + b.imgs, 0);
+      const pubLogs = logs.filter(l => l.status === "PUBLICADO");
+
+      const xCapUsd = params.xInitialUsd + params.xTopupUsd;
+      const xRemUsd = Math.max(0, xCapUsd - sumXUsd);
+      const xPct = xCapUsd > 0 ? Math.min(100, Math.max(0, (xRemUsd / xCapUsd) * 100)) : 0;
+
+      const gCapBrl = params.gInitialBrl + params.gTopupBrl;
+      const gRemBrl = Math.max(0, gCapBrl - sumGBrl);
+      const gPct = gCapBrl > 0 ? Math.min(100, Math.max(0, (gRemBrl / gCapBrl) * 100)) : 0;
+
+      const activeDays = new Set(logs.map(l => l.date_only)).size || 1;
+      const avgXUsdDay = sumXUsd / activeDays;
+      const avgGBrlDay = sumGBrl / activeDays;
+
+      const xDays = avgXUsdDay > 0 ? xRemUsd / avgXUsdDay : null;
+      const gDays = avgGBrlDay > 0 ? gRemBrl / avgGBrlDay : null;
+
+      // Atualiza Cards Principais
+      document.getElementById("xRemUsd").textContent = fmtUsd(xRemUsd, 2);
+      document.getElementById("xRemBrl").textContent = `≈ ${fmtBrl(xRemUsd * lastFx, 2)} restantes`;
+      document.getElementById("xTotalUsd").textContent = fmtUsd(xCapUsd, 2);
+      document.getElementById("xSpentUsd").textContent = fmtUsd(sumXUsd, 4);
+      document.getElementById("xDays").textContent = xDays !== null ? `${xDays.toFixed(1)} dias` : "Sem consumo ainda";
+      const xProg = document.getElementById("xProg");
+      xProg.style.width = `${xPct}%`;
+      xProg.style.background = (xDays !== null && xDays < params.alertDays) ? "var(--red)" : "var(--accent-x)";
+
+      if (params.xCheckedUsd !== null) {
+        const diffX = params.xCheckedUsd - xRemUsd;
+        document.getElementById("xConcRow").style.display = "flex";
+        document.getElementById("xConcDiff").textContent = `${diffX >= 0 ? "+" : ""}${fmtUsd(diffX, 3)}`;
+      }
+
+      document.getElementById("gRemBrl").textContent = fmtBrl(gRemBrl, 2);
+      document.getElementById("gTokensSub").textContent =
+        `${totTokIn.toLocaleString("pt-BR")} in • ${totTokOut.toLocaleString("pt-BR")} out • ${totImgs} imgs`;
+      document.getElementById("gTotalBrl").textContent = fmtBrl(gCapBrl, 2);
+      document.getElementById("gSpentBrl").textContent = fmtBrl(sumGBrl, 4);
+      document.getElementById("gDays").textContent = gDays !== null ? `${gDays.toFixed(1)} dias` : "Sem consumo ainda";
+      const gProg = document.getElementById("gProg");
+      gProg.style.width = `${gPct}%`;
+      gProg.style.background = (gDays !== null && gDays < params.alertDays) ? "var(--red)" : "var(--accent-gem)";
+
+      if (params.gCheckedBrl !== null) {
+        const diffG = params.gCheckedBrl - gRemBrl;
+        document.getElementById("gConcRow").style.display = "flex";
+        document.getElementById("gConcDiff").textContent = `${diffG >= 0 ? "+" : ""}${fmtBrl(diffG, 2)}`;
+      }
+
+      // Kill-switch hoje
+      const todayIso = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+      const spentTodayBrl = logs.filter(l => l.date_only === todayIso).reduce((a, b) => a + b.tot_brl, 0);
+      const ksPct = params.killSwitchBrl > 0 ? Math.min(100, (spentTodayBrl / params.killSwitchBrl) * 100) : 0;
+
+      document.getElementById("totSpentBrl").textContent = fmtBrl(sumTotBrl, 2);
+      document.getElementById("fxSub").textContent = `Câmbio ref.: ${fmtBrl(lastFx, 2)} / USD`;
+      document.getElementById("ksText").textContent = `${fmtBrl(spentTodayBrl, 2)} / ${fmtBrl(params.killSwitchBrl, 2)}`;
+      document.getElementById("ksProg").style.width = `${ksPct}%`;
+      document.getElementById("pubCount").textContent = pubLogs.length;
+      document.getElementById("avgPerPost").textContent =
+        pubLogs.length ? fmtBrl(sumTotBrl / pubLogs.length, 3) : fmtBrl(0, 2);
+
+      // Banner de alerta (< 7 dias ou Kill-Switch)
+      const alerts = [];
+      if (xDays !== null && xDays < params.alertDays) {
+        alerts.push(`Saldo da X API projetado para apenas <strong>${xDays.toFixed(1)} dias</strong> (${fmtUsd(xRemUsd, 2)} restantes).`);
+      }
+      if (gDays !== null && gDays < params.alertDays) {
+        alerts.push(`Saldo do Google AI projetado para apenas <strong>${gDays.toFixed(1)} dias</strong> (${fmtBrl(gRemBrl, 2)} restantes).`);
+      }
+      if (params.killSwitchBrl > 0 && spentTodayBrl >= params.killSwitchBrl) {
+        alerts.push(`<strong>KILL-SWITCH ATIVO:</strong> o gasto de hoje atingiu o teto diário de ${fmtBrl(params.killSwitchBrl, 2)}.`);
+      }
+      const banner = document.getElementById("alertBanner");
+      if (alerts.length) {
+        banner.style.display = "block";
+        banner.className = "alert-banner" + (spentTodayBrl >= params.killSwitchBrl ? " danger" : "");
+        banner.innerHTML = "⚠️ " + alerts.join("<br/>⚠️ ");
+      } else {
+        banner.style.display = "none";
+      }
+
+      renderPeriodCards();
+      renderCharts(sumXBrl, sumGBrl);
+      renderTable();
+    }
+
+    function renderPeriodCards() {
+      const { logs, period } = state;
+      const nowSp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const todayStr = nowSp.toLocaleDateString("sv-SE");
+      const monthPrefix = todayStr.slice(0, 7);
+      const sevenDaysAgo = new Date(nowSp.getTime() - 6 * 86400000).toLocaleDateString("sv-SE");
+
+      let subset = logs;
+      let titleSuffix = "Por Post (Média)";
+      let divisor = Math.max(1, logs.filter(l => l.status === "PUBLICADO").length || logs.length);
+
+      if (period === "day") {
+        subset = logs.filter(l => l.date_only === todayStr);
+        titleSuffix = "Hoje";
+        divisor = 1;
+      } else if (period === "week") {
+        subset = logs.filter(l => l.date_only >= sevenDaysAgo);
+        titleSuffix = "Semana (7d)";
+        divisor = 1;
+      } else if (period === "month") {
+        subset = logs.filter(l => l.date_only.startsWith(monthPrefix));
+        titleSuffix = "Mês Atual";
+        divisor = 1;
+      }
+
+      const xBrl = subset.reduce((a, b) => a + b.x_brl, 0) / divisor;
+      const xUsd = subset.reduce((a, b) => a + b.x_usd, 0) / divisor;
+      const gBrl = subset.reduce((a, b) => a + b.gem_brl, 0) / divisor;
+      const gUsd = subset.reduce((a, b) => a + b.gem_usd, 0) / divisor;
+      const tBrl = subset.reduce((a, b) => a + b.tot_brl, 0) / divisor;
+
+      const dec = period === "post" ? 3 : 2;
+      document.getElementById("pLabelX").textContent = `X API • ${titleSuffix}`;
+      document.getElementById("pValX").textContent = fmtBrl(xBrl, dec);
+      document.getElementById("pSubX").textContent = fmtUsd(xUsd, 4);
+
+      document.getElementById("pLabelG").textContent = `Google AI • ${titleSuffix}`;
+      document.getElementById("pValG").textContent = fmtBrl(gBrl, dec);
+      document.getElementById("pSubG").textContent = fmtUsd(gUsd, 4);
+
+      document.getElementById("pLabelT").textContent = `Total • ${titleSuffix}`;
+      document.getElementById("pValT").textContent = fmtBrl(tBrl, dec);
+      document.getElementById("pSubT").textContent = `${subset.length} execuções no recorte`;
+    }
+
+    function renderCharts(sumXBrl, sumGBrl) {
+      const byDay = {};
+      state.logs.forEach(l => {
+        if (!byDay[l.date_only]) byDay[l.date_only] = { x: 0, g: 0 };
+        byDay[l.date_only].x += l.x_brl;
+        byDay[l.date_only].g += l.gem_brl;
+      });
+      const days = Object.keys(byDay).sort().slice(-14);
+
+      if (state.dailyChart) state.dailyChart.destroy();
+      state.dailyChart = new Chart(document.getElementById("dailyChart"), {
+        type: "bar",
+        data: {
+          labels: days.map(d => d.slice(5).split("-").reverse().join("/")),
+          datasets: [
+            { label: "X API (R$)", data: days.map(d => +byDay[d].x.toFixed(4)), backgroundColor: "#38bdf8", borderRadius: 4 },
+            { label: "Google AI (R$)", data: days.map(d => +byDay[d].g.toFixed(4)), backgroundColor: "#a78bfa", borderRadius: 4 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, ticks: { color: "#94a3b8" }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" } },
+          },
+          plugins: { legend: { labels: { color: "#f8fafc" } } },
+        },
+      });
+
+      if (state.splitChart) state.splitChart.destroy();
+      state.splitChart = new Chart(document.getElementById("splitChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["X API", "Google AI"],
+          datasets: [{
+            data: [+sumXBrl.toFixed(4), +sumGBrl.toFixed(4)],
+            backgroundColor: ["#38bdf8", "#a78bfa"],
+            borderColor: "#111827",
+            borderWidth: 3,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: { legend: { position: "bottom", labels: { color: "#f8fafc" } } },
+        },
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("logTbody");
+      const recent = [...state.logs].reverse().slice(0, 20);
+      if (!recent.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted);">Nenhuma execução registrada ainda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = recent.map(r => {
+        const cls = r.status === "PUBLICADO" ? "st-ok" : r.status.includes("DRY") ? "st-dry" : "st-warn";
+        return `
+          <tr>
+            <td>${r.data_hora}</td>
+            <td><strong>${r.slot_id}</strong></td>
+            <td><span class="badge-st ${cls}">${r.status}</span></td>
+            <td>${fmtBrl(r.usd_brl, 2)}</td>
+            <td>${r.tokens_in.toLocaleString("pt-BR")} / ${r.tokens_out.toLocaleString("pt-BR")}</td>
+            <td>${r.imgs}</td>
+            <td>${fmtBrl(r.gem_brl, 4)}</td>
+            <td>${fmtBrl(r.x_brl, 4)}</td>
+            <td><strong>${fmtBrl(r.tot_brl, 4)}</strong></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("periodTabs").addEventListener("click", (e) => {
+      if (!e.target.dataset.period) return;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      state.period = e.target.dataset.period;
+      renderPeriodCards();
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
