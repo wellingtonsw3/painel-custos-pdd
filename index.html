@@ -304,10 +304,14 @@
       border-color: var(--green);
       background: rgba(16, 185, 129, 0.12);
     }
-    .sched-item.is-done { opacity: 0.82; }
+    .sched-item.is-done {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.06);
+    }
     .sched-item.is-missed {
-      border-color: rgba(245, 158, 11, 0.35);
-      background: rgba(245, 158, 11, 0.06);
+      border-color: rgba(148, 163, 184, 0.28);
+      background: rgba(148, 163, 184, 0.06);
+      opacity: 0.85;
     }
     .sched-item.is-error {
       border-color: rgba(251, 113, 133, 0.45);
@@ -326,7 +330,7 @@
     .st-next { background: var(--green-bg); color: #34d399; }
     .st-done { background: var(--blue-bg); color: var(--blue); }
     .st-pend { background: rgba(250, 204, 21, 0.12); color: #facc15; }
-    .st-missed { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .st-missed { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
     .st-error { background: var(--rose-bg); color: var(--rose); }
 
     .balances-strip {
@@ -996,6 +1000,16 @@
       return digits ? digits.padStart(2, "0") : "00";
     }
 
+    function normalizeDateStr(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) return isoMatch[1];
+      const brMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (brMatch) return `${brMatch[3]}-${brMatch[2]}-${brMatch[1]}`;
+      return s.slice(0, 10);
+    }
+
     function getFx() {
       const v = num(document.getElementById("fxInput").value, 5.77);
       return v > 0 ? v : 5.77;
@@ -1061,6 +1075,13 @@
       if (g) fetchGradeData(g);
       if (e) fetchErrorData(e);
       if (h) fetchHistoryData(h);
+    }
+
+    function markLiveStatus() {
+      appState.isLive = true;
+      const chip = document.getElementById("statusChip");
+      chip.classList.add("live");
+      document.getElementById("statusLabel").textContent = "Planilha Conectada";
     }
 
     function parseCsv(text) {
@@ -1160,6 +1181,7 @@
           const slotNum = normalizeSlotId(obj.slot_id);
           parsed.push({
             dt: obj.data_hora.slice(0, 19),
+            dateOnly: normalizeDateStr(obj.data_hora),
             slot: `Slot ${slotNum}`,
             slotNum,
             etapa: obj.etapa || "ERRO",
@@ -1169,6 +1191,7 @@
         }
         if (parsed.length > 0) {
           appState.errorRows = parsed.reverse();
+          markLiveStatus();
           renderErrorTable();
           renderSchedule();
         }
@@ -1194,7 +1217,6 @@
           headers.forEach((h, i) => { obj[h] = (c[i] || "").trim(); });
           const dt = obj.data_hora || (c[0] || "").trim();
           if (!dt) continue;
-          // Suporta layout antigo e layout atual da aba Historico_Publicado
           const isShifted = String(c[5] || "").toUpperCase().includes("PUBLICADO");
           const slotRaw = isShifted ? c[1] : (obj.slot_id || c[2]);
           const tema = isShifted ? (c[3] || "") : (obj.resumo_tema || c[3] || "");
@@ -1202,6 +1224,7 @@
           const tweetId = isShifted ? (c[6] || "") : (obj.tweet_id || c[1] || "");
           parsed.push({
             dt: dt.slice(0, 16),
+            dateOnly: normalizeDateStr(dt),
             slotNum: normalizeSlotId(slotRaw),
             tema,
             texto,
@@ -1210,7 +1233,9 @@
         }
         if (parsed.length > 0) {
           appState.historyRows = parsed.reverse();
+          markLiveStatus();
           renderLastPost();
+          renderSchedule();
         }
       } catch (e) {
         console.warn("Historico_Publicado CSV não carregado:", e);
@@ -1260,6 +1285,7 @@
             const kind = inferKindBySlot(slotNum, imgs);
             parsed.push({
               dt: obj.data_hora.trim().slice(0, 16),
+              dateOnly: normalizeDateStr(obj.data_hora),
               slot: `Slot ${slotNum}`,
               slotNum,
               desc: obj.observacao || obj.status_execucao || "Execução registrada",
@@ -1278,14 +1304,11 @@
 
         if (parsed.length > 0) {
           appState.rows = [...parsed].reverse();
-          appState.isLive = true;
+          markLiveStatus();
           const latestFx = appState.rows[0].usdBrl;
           if (latestFx > 0) {
             document.getElementById("fxInput").value = latestFx.toFixed(4);
           }
-          const chip = document.getElementById("statusChip");
-          chip.classList.add("live");
-          document.getElementById("statusLabel").textContent = "Planilha Conectada";
         }
         renderAll();
       } catch (e) {
@@ -1295,33 +1318,43 @@
 
     function renderLastPost() {
       const publishedRows = appState.rows.filter(r => String(r.status).toUpperCase().includes("PUBLICADO"));
-      const latestPub = publishedRows[0] || appState.rows[0];
+      const latestPub = publishedRows[0] || (!appState.isLive ? appState.rows[0] : null);
 
-      if (!latestPub) {
-        document.getElementById("lastPostTitle").textContent = "Nenhum post registrado ainda";
-        document.getElementById("lastPostSub").textContent = "Aguardando execução no X";
+      if (!latestPub && appState.historyRows.length === 0) {
+        document.getElementById("lastPostTitle").textContent = "Nenhum post publicado registrado ainda";
+        document.getElementById("lastPostSub").textContent = "Aguardando publicação confirmada no X";
         document.getElementById("lastPostText").textContent = "";
         applyKindBadge(document.getElementById("lastPostBadge"), "Texto");
-        document.getElementById("lastPostStatus").textContent = "Sem registro";
+        document.getElementById("lastPostStatus").textContent = "Sem postagem";
         return;
       }
 
-      const schedItem = appState.schedule.find(s => s.slot === latestPub.slotNum);
-      const topic = schedItem ? schedItem.topic : latestPub.desc;
+      const baseItem = latestPub || {
+        dt: appState.historyRows[0].dt,
+        slot: `Slot ${appState.historyRows[0].slotNum}`,
+        slotNum: appState.historyRows[0].slotNum,
+        desc: appState.historyRows[0].tema,
+        kind: inferKindBySlot(appState.historyRows[0].slotNum, 0),
+        status: "PUBLICADO",
+        gemBrl: 0,
+        xBrl: 0,
+      };
+
+      const schedItem = appState.schedule.find(s => s.slot === baseItem.slotNum);
+      const topic = schedItem ? schedItem.topic : baseItem.desc;
       const histMatch = appState.historyRows.find(
-        h => h.slotNum === latestPub.slotNum && h.dt.slice(0, 13) === latestPub.dt.slice(0, 13)
-      ) || appState.historyRows.find(h => h.slotNum === latestPub.slotNum) || appState.historyRows[0];
+        h => h.slotNum === baseItem.slotNum && h.dt.slice(0, 13) === baseItem.dt.slice(0, 13)
+      ) || appState.historyRows.find(h => h.slotNum === baseItem.slotNum) || appState.historyRows[0];
 
       document.getElementById("lastPostTitle").textContent =
-        `${latestPub.slot} • ${latestPub.dt} BRT — ${histMatch && histMatch.tema ? histMatch.tema : topic}`;
+        `${baseItem.slot} • ${baseItem.dt} BRT — ${histMatch && histMatch.tema ? histMatch.tema : topic}`;
       document.getElementById("lastPostSub").textContent =
-        `Status: ${latestPub.status} • Custos: IA ${fmtMoneyFromBrl(latestPub.gemBrl, 4)} | X ${fmtMoneyFromBrl(latestPub.xBrl, 4)}`;
+        `Custos: IA ${fmtMoneyFromBrl(baseItem.gemBrl, 4)} | X ${fmtMoneyFromBrl(baseItem.xBrl, 4)}`;
       document.getElementById("lastPostText").textContent =
         (histMatch && histMatch.texto) ? `“${histMatch.texto}”` : "";
 
-      applyKindBadge(document.getElementById("lastPostBadge"), latestPub.kind);
-      document.getElementById("lastPostStatus").textContent =
-        String(latestPub.status).toUpperCase().includes("PUBLICADO") ? "Postado" : latestPub.status;
+      applyKindBadge(document.getElementById("lastPostBadge"), baseItem.kind);
+      document.getElementById("lastPostStatus").textContent = "Postado";
     }
 
     function renderSchedule() {
@@ -1338,7 +1371,8 @@
 
       if (appState.isLive) {
         appState.rows.forEach(r => {
-          if (r.dt.slice(0, 10) !== todayStr) return;
+          const rDate = r.dateOnly || normalizeDateStr(r.dt);
+          if (rDate !== todayStr || !r.slotNum || r.slotNum === "00") return;
           const stUp = String(r.status || "").toUpperCase();
           if (stUp.includes("PUBLICADO")) {
             postedToday.add(r.slotNum);
@@ -1346,8 +1380,15 @@
             erroredToday.add(r.slotNum);
           }
         });
+        appState.historyRows.forEach(h => {
+          const hDate = h.dateOnly || normalizeDateStr(h.dt);
+          if (hDate === todayStr && h.slotNum && h.slotNum !== "00") {
+            postedToday.add(h.slotNum);
+          }
+        });
         appState.errorRows.forEach(e => {
-          if (e.dt.slice(0, 10) === todayStr && e.slotNum && e.slotNum !== "00") {
+          const eDate = e.dateOnly || normalizeDateStr(e.dt);
+          if (eDate === todayStr && e.slotNum && e.slotNum !== "00") {
             erroredToday.add(e.slotNum);
           }
         });
@@ -1514,15 +1555,15 @@
         divisor = Math.max(1, subset.length);
         countLabel = `${subset.length} posts publicados no recorte`;
       } else if (appState.period === "day") {
-        subset = rows.filter(r => r.dt.slice(0, 10) === todayStr);
+        subset = rows.filter(r => (r.dateOnly || normalizeDateStr(r.dt)) === todayStr);
         labelSuffix = "Hoje";
         countLabel = `${subset.length} rodadas hoje`;
       } else if (appState.period === "week") {
-        subset = rows.filter(r => r.dt.slice(0, 10) >= sevenAgoStr);
+        subset = rows.filter(r => (r.dateOnly || normalizeDateStr(r.dt)) >= sevenAgoStr);
         labelSuffix = "Semana (7d)";
         countLabel = `${subset.length} rodadas em 7 dias`;
       } else if (appState.period === "month") {
-        subset = rows.filter(r => r.dt.slice(0, 7) === monthStr);
+        subset = rows.filter(r => (r.dateOnly || normalizeDateStr(r.dt)).slice(0, 7) === monthStr);
         labelSuffix = "Mês Atual";
         countLabel = `${subset.length} rodadas no mês`;
       }
@@ -1548,7 +1589,8 @@
     function renderCharts() {
       const byDay = {};
       appState.rows.forEach(r => {
-        const d = r.dt.slice(0, 10);
+        const d = r.dateOnly || normalizeDateStr(r.dt);
+        if (!d) return;
         if (!byDay[d]) byDay[d] = { x: 0, g: 0 };
         byDay[d].x += r.xBrl;
         byDay[d].g += r.gemBrl;
