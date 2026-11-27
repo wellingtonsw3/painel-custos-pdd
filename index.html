@@ -105,7 +105,7 @@
       color: var(--muted);
     }
     .fx-box input {
-      width: 64px;
+      width: 68px;
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
@@ -199,7 +199,35 @@
       cursor: pointer;
     }
 
-    /* Próximo Post & Grade de Horários */
+    /* Banners Último Post & Próximo Post */
+    .last-post-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.11), rgba(18, 30, 54, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 12px;
+    }
+    .last-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--blue);
+      font-weight: 800;
+    }
+    .last-post-copy {
+      font-size: 0.86rem;
+      color: #e2e8f0;
+      margin-top: 6px;
+      line-height: 1.45;
+      white-space: pre-line;
+      max-width: 760px;
+    }
+
     .next-post-banner {
       display: flex;
       flex-wrap: wrap;
@@ -210,7 +238,7 @@
       border: 1px solid rgba(16, 185, 129, 0.35);
       border-radius: 14px;
       padding: 14px 18px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
     .next-label {
       font-size: 0.72rem;
@@ -245,10 +273,20 @@
       color: #facc15;
       font-variant-numeric: tabular-nums;
     }
+    .posted-tag-pill {
+      background: var(--green-bg);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #34d399;
+      white-space: nowrap;
+    }
 
     .schedule-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
       gap: 8px;
     }
     .sched-item {
@@ -266,20 +304,30 @@
       border-color: var(--green);
       background: rgba(16, 185, 129, 0.12);
     }
-    .sched-item.is-done { opacity: 0.68; }
+    .sched-item.is-done { opacity: 0.82; }
+    .sched-item.is-missed {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.06);
+    }
+    .sched-item.is-error {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.08);
+    }
     .sched-time { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
     .sched-slot { color: var(--muted); font-size: 0.75rem; }
     .sched-topic { font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; }
     .sched-st {
       font-size: 0.7rem;
-      font-weight: 700;
-      padding: 3px 7px;
+      font-weight: 800;
+      padding: 3px 8px;
       border-radius: 6px;
       white-space: nowrap;
     }
     .st-next { background: var(--green-bg); color: #34d399; }
-    .st-done { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+    .st-done { background: var(--blue-bg); color: var(--blue); }
     .st-pend { background: rgba(250, 204, 21, 0.12); color: #facc15; }
+    .st-missed { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .st-error { background: var(--rose-bg); color: var(--rose); }
 
     .balances-strip {
       display: grid;
@@ -615,6 +663,7 @@
         <input type="text" id="csvUrlInput" placeholder="1) CSV Controle_Custos (obrigatório): https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
         <input type="text" id="gradeUrlInput" placeholder="2) CSV Grade_Mix (opcional): https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
         <input type="text" id="errUrlInput" placeholder="3) CSV Log_Erros (opcional): https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
+        <input type="text" id="histUrlInput" placeholder="4) CSV Historico_Publicado (opcional para texto do último post): https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
       </div>
       <div class="connect-actions">
         <button class="btn-primary" onclick="applyCsvUrl()">Conectar & Atualizar</button>
@@ -641,8 +690,21 @@
       </div>
     </section>
 
-    <!-- Próximo Post & Grade de Horários -->
+    <!-- Último Post, Próximo Post & Grade de Horários -->
     <section class="section-card">
+      <div class="last-post-banner">
+        <div style="flex: 1; min-width: 260px;">
+          <div class="last-label">Último Post</div>
+          <div class="next-main" id="lastPostTitle">Carregando último post...</div>
+          <div class="next-sub" id="lastPostSub">Histórico de publicações no X</div>
+          <div class="last-post-copy" id="lastPostText"></div>
+        </div>
+        <div class="next-right">
+          <span class="kind-badge kind-texto" id="lastPostBadge">Texto</span>
+          <div class="posted-tag-pill" id="lastPostStatus">Postado</div>
+        </div>
+      </div>
+
       <div class="next-post-banner">
         <div>
           <div class="next-label">Próximo Post a Ser Inserido</div>
@@ -656,7 +718,7 @@
       </div>
 
       <div class="section-title">Grade de Horários</div>
-      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília (BRT)</div>
+      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília (BRT) • Status: Agendado, Postado, Não postado, Erro ao gerar, Próximo</div>
       <div class="schedule-grid" id="scheduleGrid"></div>
     </section>
 
@@ -857,10 +919,11 @@
   </div>
 
   <script>
-    // Opcional: cole aqui os links CSV públicos da planilha para carregar direto em qualquer navegador
+    // Conexão manual via botão "⊞ Conectar Planilha" / localStorage
     const DEFAULT_CSV_URL = "";
     const DEFAULT_GRADE_CSV_URL = "";
     const DEFAULT_ERR_CSV_URL = "";
+    const DEFAULT_HIST_CSV_URL = "";
 
     const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14"];
 
@@ -897,6 +960,7 @@
       isLive: false,
       rows: DEMO_ROWS,
       errorRows: [],
+      historyRows: [],
       schedule: DEFAULT_SCHEDULE,
       xInitialUsd: 9.95,
       xTopupUsd: 0,
@@ -968,6 +1032,7 @@
       const u = document.getElementById("csvUrlInput").value.trim();
       const g = document.getElementById("gradeUrlInput").value.trim();
       const e = document.getElementById("errUrlInput").value.trim();
+      const h = document.getElementById("histUrlInput").value.trim();
       if (u) {
         localStorage.setItem("pdd_sheet_csv", u);
         fetchSheetData(u);
@@ -980,6 +1045,10 @@
         localStorage.setItem("pdd_err_csv", e);
         fetchErrorData(e);
       }
+      if (h) {
+        localStorage.setItem("pdd_hist_csv", h);
+        fetchHistoryData(h);
+      }
       document.getElementById("connectPanel").classList.remove("open");
     }
 
@@ -987,9 +1056,11 @@
       const u = document.getElementById("csvUrlInput").value.trim() || localStorage.getItem("pdd_sheet_csv") || DEFAULT_CSV_URL;
       const g = document.getElementById("gradeUrlInput").value.trim() || localStorage.getItem("pdd_grade_csv") || DEFAULT_GRADE_CSV_URL;
       const e = document.getElementById("errUrlInput").value.trim() || localStorage.getItem("pdd_err_csv") || DEFAULT_ERR_CSV_URL;
+      const h = document.getElementById("histUrlInput").value.trim() || localStorage.getItem("pdd_hist_csv") || DEFAULT_HIST_CSV_URL;
       if (u) fetchSheetData(u);
       if (g) fetchGradeData(g);
       if (e) fetchErrorData(e);
+      if (h) fetchHistoryData(h);
     }
 
     function parseCsv(text) {
@@ -1018,6 +1089,11 @@
       if (imgs > 0 || ["06", "13"].includes(slotNum)) return "Imagem";
       if (["01", "04", "10", "11"].includes(slotNum)) return "Vídeo";
       return "Texto";
+    }
+
+    function applyKindBadge(el, kind) {
+      el.textContent = kind || "Texto";
+      el.className = "kind-badge " + (kind === "Imagem" ? "kind-imagem" : (kind === "Vídeo" ? "kind-video" : "kind-texto"));
     }
 
     function statusClass(status) {
@@ -1085,6 +1161,7 @@
           parsed.push({
             dt: obj.data_hora.slice(0, 19),
             slot: `Slot ${slotNum}`,
+            slotNum,
             etapa: obj.etapa || "ERRO",
             motivo: obj.motivo || "",
             detalhe: obj.detalhe || "",
@@ -1093,9 +1170,50 @@
         if (parsed.length > 0) {
           appState.errorRows = parsed.reverse();
           renderErrorTable();
+          renderSchedule();
         }
       } catch (e) {
         console.warn("Log_Erros CSV não carregado:", e);
+      }
+    }
+
+    async function fetchHistoryData(url) {
+      if (!url) return;
+      try {
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}_t=${Date.now()}`);
+        if (!res.ok) return;
+        const matrix = parseCsv(await res.text());
+        if (matrix.length < 2) return;
+        const headers = matrix[0].map(normKey);
+        const parsed = [];
+        for (let r = 1; r < matrix.length; r++) {
+          const c = matrix[r];
+          if (!c || !c.some(x => String(x || "").trim() !== "")) continue;
+          const obj = {};
+          headers.forEach((h, i) => { obj[h] = (c[i] || "").trim(); });
+          const dt = obj.data_hora || (c[0] || "").trim();
+          if (!dt) continue;
+          // Suporta layout antigo e layout atual da aba Historico_Publicado
+          const isShifted = String(c[5] || "").toUpperCase().includes("PUBLICADO");
+          const slotRaw = isShifted ? c[1] : (obj.slot_id || c[2]);
+          const tema = isShifted ? (c[3] || "") : (obj.resumo_tema || c[3] || "");
+          const texto = isShifted ? (c[4] || "") : (obj.texto || obj.texto_tweet || c[4] || "");
+          const tweetId = isShifted ? (c[6] || "") : (obj.tweet_id || c[1] || "");
+          parsed.push({
+            dt: dt.slice(0, 16),
+            slotNum: normalizeSlotId(slotRaw),
+            tema,
+            texto,
+            tweetId,
+          });
+        }
+        if (parsed.length > 0) {
+          appState.historyRows = parsed.reverse();
+          renderLastPost();
+        }
+      } catch (e) {
+        console.warn("Historico_Publicado CSV não carregado:", e);
       }
     }
 
@@ -1175,22 +1293,65 @@
       }
     }
 
+    function renderLastPost() {
+      const publishedRows = appState.rows.filter(r => String(r.status).toUpperCase().includes("PUBLICADO"));
+      const latestPub = publishedRows[0] || appState.rows[0];
+
+      if (!latestPub) {
+        document.getElementById("lastPostTitle").textContent = "Nenhum post registrado ainda";
+        document.getElementById("lastPostSub").textContent = "Aguardando execução no X";
+        document.getElementById("lastPostText").textContent = "";
+        applyKindBadge(document.getElementById("lastPostBadge"), "Texto");
+        document.getElementById("lastPostStatus").textContent = "Sem registro";
+        return;
+      }
+
+      const schedItem = appState.schedule.find(s => s.slot === latestPub.slotNum);
+      const topic = schedItem ? schedItem.topic : latestPub.desc;
+      const histMatch = appState.historyRows.find(
+        h => h.slotNum === latestPub.slotNum && h.dt.slice(0, 13) === latestPub.dt.slice(0, 13)
+      ) || appState.historyRows.find(h => h.slotNum === latestPub.slotNum) || appState.historyRows[0];
+
+      document.getElementById("lastPostTitle").textContent =
+        `${latestPub.slot} • ${latestPub.dt} BRT — ${histMatch && histMatch.tema ? histMatch.tema : topic}`;
+      document.getElementById("lastPostSub").textContent =
+        `Status: ${latestPub.status} • Custos: IA ${fmtMoneyFromBrl(latestPub.gemBrl, 4)} | X ${fmtMoneyFromBrl(latestPub.xBrl, 4)}`;
+      document.getElementById("lastPostText").textContent =
+        (histMatch && histMatch.texto) ? `“${histMatch.texto}”` : "";
+
+      applyKindBadge(document.getElementById("lastPostBadge"), latestPub.kind);
+      document.getElementById("lastPostStatus").textContent =
+        String(latestPub.status).toUpperCase().includes("PUBLICADO") ? "Postado" : latestPub.status;
+    }
+
     function renderSchedule() {
       const nowSp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
       const todayStr = nowSp.toLocaleDateString("sv-SE");
       const isWeekend = nowSp.getDay() === 0 || nowSp.getDay() === 6;
       const nowMins = nowSp.getHours() * 60 + nowSp.getMinutes();
 
-      const doneTodaySlots = new Set(
-        appState.isLive
-          ? appState.rows
-              .filter(r => r.dt.slice(0, 10) === todayStr && String(r.status).toUpperCase().includes("PUBLICADO"))
-              .map(r => r.slotNum)
-          : []
-      );
-
       const eligible = appState.schedule.filter(item => (isWeekend ? item.weekend : true));
       const pool = eligible.length ? eligible : appState.schedule;
+
+      const postedToday = new Set();
+      const erroredToday = new Set();
+
+      if (appState.isLive) {
+        appState.rows.forEach(r => {
+          if (r.dt.slice(0, 10) !== todayStr) return;
+          const stUp = String(r.status || "").toUpperCase();
+          if (stUp.includes("PUBLICADO")) {
+            postedToday.add(r.slotNum);
+          } else if (stUp.includes("BLOQUEADO") || stUp.includes("ERRO") || stUp.includes("FALHA") || stUp.includes("KILL")) {
+            erroredToday.add(r.slotNum);
+          }
+        });
+        appState.errorRows.forEach(e => {
+          if (e.dt.slice(0, 10) === todayStr && e.slotNum && e.slotNum !== "00") {
+            erroredToday.add(e.slotNum);
+          }
+        });
+      }
 
       let nextItem = null;
       let minsUntil = null;
@@ -1199,7 +1360,7 @@
       for (const item of pool) {
         const [hh, mm] = item.time.split(":").map(Number);
         const sMins = hh * 60 + mm;
-        if (sMins >= nowMins && !doneTodaySlots.has(item.slot)) {
+        if (sMins >= nowMins && !postedToday.has(item.slot)) {
           nextItem = item;
           minsUntil = sMins - nowMins;
           break;
@@ -1225,21 +1386,38 @@
       document.getElementById("nextPostSub").textContent =
         `Agora em BRT: ${nowSp.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} • Grade de ${isWeekend ? "Fim de Semana" : "Dia Útil"}`;
       document.getElementById("nextPostCountdown").textContent = cdStr;
-
-      const badge = document.getElementById("nextPostBadge");
-      badge.textContent = nextItem.kind;
-      badge.className = "kind-badge " + (nextItem.kind === "Imagem" ? "kind-imagem" : (nextItem.kind === "Vídeo" ? "kind-video" : "kind-texto"));
+      applyKindBadge(document.getElementById("nextPostBadge"), nextItem.kind);
 
       document.getElementById("scheduleSub").textContent =
-        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} • Fuso America/Sao_Paulo`;
+        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} • Fuso America/Sao_Paulo • Status: Agendado, Postado, Não postado, Erro ao gerar, Próximo`;
 
       document.getElementById("scheduleGrid").innerHTML = pool.map(item => {
         const isNext = nextDayLabel === "Hoje" && nextItem && item.slot === nextItem.slot && item.time === nextItem.time;
-        const isDone = doneTodaySlots.has(item.slot);
-        const itemCls = isNext ? "sched-item is-next" : (isDone ? "sched-item is-done" : "sched-item");
-        const stHtml = isNext
-          ? '<span class="sched-st st-next">Próximo</span>'
-          : (isDone ? '<span class="sched-st st-done">Publicado</span>' : '<span class="sched-st st-pend">Agendado</span>');
+        const [hh, mm] = item.time.split(":").map(Number);
+        const sMins = hh * 60 + mm;
+
+        let stLabel = "Agendado";
+        let stCls = "st-pend";
+        let itemCls = "sched-item";
+
+        if (isNext) {
+          stLabel = "Próximo";
+          stCls = "st-next";
+          itemCls = "sched-item is-next";
+        } else if (appState.isLive && postedToday.has(item.slot)) {
+          stLabel = "Postado";
+          stCls = "st-done";
+          itemCls = "sched-item is-done";
+        } else if (appState.isLive && erroredToday.has(item.slot)) {
+          stLabel = "Erro ao gerar";
+          stCls = "st-error";
+          itemCls = "sched-item is-error";
+        } else if (appState.isLive && sMins < nowMins) {
+          stLabel = "Não postado";
+          stCls = "st-missed";
+          itemCls = "sched-item is-missed";
+        }
+
         return `
           <div class="${itemCls}">
             <div>
@@ -1247,7 +1425,7 @@
               <span class="sched-slot">• Slot ${item.slot} (${item.kind})</span>
               <div class="sched-topic">${item.topic}</div>
             </div>
-            ${stHtml}
+            <span class="sched-st ${stCls}">${stLabel}</span>
           </div>
         `;
       }).join("");
@@ -1516,6 +1694,7 @@
 
     function renderAll() {
       renderBalances();
+      renderLastPost();
       renderSchedule();
       renderExecList();
       renderPeriodDetail();
@@ -1549,6 +1728,7 @@
     const savedUrl = DEFAULT_CSV_URL || localStorage.getItem("pdd_sheet_csv") || "";
     const savedGradeUrl = DEFAULT_GRADE_CSV_URL || localStorage.getItem("pdd_grade_csv") || "";
     const savedErrUrl = DEFAULT_ERR_CSV_URL || localStorage.getItem("pdd_err_csv") || "";
+    const savedHistUrl = DEFAULT_HIST_CSV_URL || localStorage.getItem("pdd_hist_csv") || "";
     if (savedUrl) {
       document.getElementById("csvUrlInput").value = savedUrl;
       fetchSheetData(savedUrl);
@@ -1560,6 +1740,10 @@
     if (savedErrUrl) {
       document.getElementById("errUrlInput").value = savedErrUrl;
       fetchErrorData(savedErrUrl);
+    }
+    if (savedHistUrl) {
+      document.getElementById("histUrlInput").value = savedHistUrl;
+      fetchHistoryData(savedHistUrl);
     }
 
     renderAll();
