@@ -291,7 +291,7 @@
     }
     .tweet-link {
       display: inline-block;
-      margin-top: 10px;
+      margin-top: 8px;
       font-size: 0.8rem;
       font-weight: 700;
       color: var(--blue);
@@ -719,7 +719,7 @@
 
         <div class="fx-box">
           <span>Câmbio: R$</span>
-          <input type="number" id="fxInput" step="0.0001" value="5.5841" />
+          <input type="number" id="fxInput" step="0.0001" value="5.77" />
         </div>
 
         <div class="curr-toggle">
@@ -750,14 +750,14 @@
     <!-- Saldos Conferidos -->
     <section class="balances-strip">
       <div class="bal-card">
-        <div class="bal-label">Saldo X API (Conferido: US$ 9,82)</div>
-        <div class="bal-main" id="balXMain" style="color:var(--amber);">US$ 9,82</div>
-        <div class="bal-sub" id="balXSub">Base conciliada US$ 9,98 • Gasto US$ 0,1600</div>
+        <div class="bal-label">Saldo X API (Restante Estimado)</div>
+        <div class="bal-main" id="balXMain" style="color:var(--amber);">R$ 56,66</div>
+        <div class="bal-sub" id="balXSub">Base R$ 57,58 • Gasto R$ 0,9232</div>
       </div>
       <div class="bal-card">
         <div class="bal-label">Saldo Google AI (Conferido: R$ 200,00)</div>
         <div class="bal-main" id="balGMain" style="color:var(--purple);">R$ 198,79</div>
-        <div class="bal-sub" id="balGSub">Cloud líquido R$ 0,00 (R$ 2,38 − R$ 2,38) • Log IA R$ 1,2116</div>
+        <div class="bal-sub" id="balGSub">Base R$ 200,00 • Gasto log IA R$ 1,2116</div>
       </div>
       <div class="bal-card">
         <div class="bal-label">Gasto Consolidado no Log</div>
@@ -1113,8 +1113,8 @@
     }
 
     function getFx() {
-      const v = num(document.getElementById("fxInput").value, 5.5841);
-      return v > 0 ? v : 5.5841;
+      const v = num(document.getElementById("fxInput").value, 5.77);
+      return v > 0 ? v : 5.77;
     }
 
     function fmtMoneyFromBrl(brlVal, dec = 2) {
@@ -1123,6 +1123,14 @@
         return "US$ " + (brlVal / fx).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
       }
       return "R$ " + brlVal.toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function fmtMoneyFromUsd(usdVal, dec = 2) {
+      const fx = getFx();
+      if (appState.currency === "BRL") {
+        return "R$ " + (usdVal * fx).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
+      return "US$ " + usdVal.toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
     }
 
     function fmtUsd(usdVal, dec = 2) {
@@ -1413,10 +1421,6 @@
       if (parsed.length > 0) {
         parsed.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
         appState.rows = parsed;
-        const latestFx = appState.rows[0].usdBrl;
-        if (latestFx > 0) {
-          document.getElementById("fxInput").value = latestFx.toFixed(4);
-        }
       }
     }
 
@@ -1451,7 +1455,7 @@
       if (anyLive) {
         markLiveStatus();
       } else {
-        document.getElementById("statusLabel").textContent = "Base Local Consolidada";
+        document.getElementById("statusLabel").textContent = "Dados de Demonstração";
       }
       renderAll();
     }
@@ -1469,7 +1473,7 @@
       mediaBox.style.display = "block";
       const safeLabel = baseItem.kind === "Vídeo" ? "Prévia de Mídia (Vídeo Loop)" : "Prévia de Mídia (Meme / Imagem)";
       const tweetRef = tweetId && /^\d+$/.test(tweetId)
-        ? `<a class="tweet-link" href="https://x.com/PracaDoDinheiro/status/${tweetId}" target="_blank" rel="noopener noreferrer" style="margin-top:6px;">Abrir post com mídia no X →</a>`
+        ? `<a class="tweet-link" href="https://x.com/PracaDoDinheiro/status/${tweetId}" target="_blank" rel="noopener noreferrer">Abrir post no X →</a>`
         : "";
 
       const fallbackCardHtml = `
@@ -1532,17 +1536,19 @@
 
       const obsMatch = String(baseItem.desc || "").match(/tweet_id=(\d+)/);
       const tweetId = (histMatch && histMatch.tweetId) || (obsMatch ? obsMatch[1] : "");
+      const hasMedia = baseItem.kind === "Imagem" || baseItem.kind === "Vídeo" || (baseItem.imgs && baseItem.imgs > 0);
+      const customUrl = (appState.mediaUrlOverride || (histMatch && histMatch.mediaUrl) || "").trim();
 
       document.getElementById("lastPostTitle").textContent =
         `${baseItem.slot} • ${baseItem.dt} BRT — ${histMatch && histMatch.tema ? histMatch.tema : topic}`;
       document.getElementById("lastPostSub").textContent =
-        `Custos: IA ${fmtMoneyFromBrl(baseItem.gemBrl, 4)} | X ${fmtMoneyFromBrl(baseItem.xBrl, 4)}`;
+        `Custos: IA ${fmtMoneyFromBrl(baseItem.gemBrl, 4)} | X ${fmtMoneyFromUsd(baseItem.xUsd > 0 ? baseItem.xUsd : (baseItem.xBrl / (baseItem.usdBrl || getFx())), 4)}`;
       document.getElementById("lastPostText").textContent =
         (histMatch && histMatch.texto) ? `“${histMatch.texto}”` : "";
 
       renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId);
 
-      if (tweetId && /^\d+$/.test(tweetId)) {
+      if (!hasMedia && !customUrl && tweetId && /^\d+$/.test(tweetId)) {
         linkEl.href = `https://x.com/PracaDoDinheiro/status/${tweetId}`;
         linkEl.textContent = `Ver no X (ID ${tweetId}) →`;
         linkEl.style.display = "inline-block";
@@ -1684,6 +1690,7 @@
       box.innerHTML = filtered.slice(0, 15).map(r => {
         const badgeCls = r.kind === "Imagem" ? "kind-imagem" : (r.kind === "Vídeo" ? "kind-video" : "kind-texto");
         const stCls = statusClass(r.status);
+        const xUnitUsd = r.xUsd > 0 ? r.xUsd : (r.xBrl / (r.usdBrl || getFx()));
         return `
           <div class="exec-row">
             <div class="exec-dt">${r.dt}</div>
@@ -1695,7 +1702,7 @@
             <div><span class="kind-badge ${badgeCls}">${r.kind}</span></div>
             <div class="exec-tokens">${r.tokIn} / ${r.tokOut}</div>
             <div class="exec-cost-gem">${fmtMoneyFromBrl(r.gemBrl, 4)}</div>
-            <div class="exec-cost-x">${fmtMoneyFromBrl(r.xBrl, 4)}</div>
+            <div class="exec-cost-x">${fmtMoneyFromUsd(xUnitUsd, 4)}</div>
           </div>
         `;
       }).join("");
@@ -1705,7 +1712,7 @@
       const fx = getFx();
       const xSpentUsd = appState.rows.reduce((a, b) => a + (b.xUsd > 0 ? b.xUsd : b.xBrl / (b.usdBrl || fx)), 0);
       const gSpentBrl = appState.rows.reduce((a, b) => a + b.gemBrl, 0);
-      const xSpentBrl = appState.rows.reduce((a, b) => a + b.xBrl, 0);
+      const xSpentBrl = xSpentUsd * fx;
 
       const xCapUsd = num(document.getElementById("initXUsdInput").value, appState.xInitialUsd + appState.xTopupUsd);
       const xRemUsd = Math.max(0, xCapUsd - xSpentUsd);
@@ -1714,27 +1721,28 @@
       const gRemBrl = Math.max(0, gCapBrl - gSpentBrl);
 
       const totSpentBrl = appState.rows.reduce(
-        (a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + b.xBrl)),
+        (a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + (b.xUsd > 0 ? b.xUsd * fx : b.xBrl))),
         0
       );
       const pubCount = appState.rows.filter(r => String(r.status).toUpperCase().includes("PUBLICADO")).length;
       const blkCount = appState.rows.length - pubCount;
 
-      document.getElementById("balXMain").textContent = fmtUsd(xRemUsd, 2);
-      document.getElementById("balXSub").textContent = `Base ${fmtUsd(xCapUsd, 2)} • Gasto ${fmtUsd(xSpentUsd, 4)}`;
+      document.getElementById("balXMain").textContent = fmtMoneyFromUsd(xRemUsd, 2);
+      document.getElementById("balXSub").textContent =
+        `Base ${fmtMoneyFromUsd(xCapUsd, 2)} • Gasto ${fmtMoneyFromUsd(xSpentUsd, 4)} (Câmbio R$ ${fx.toFixed(4).replace(".", ",")})`;
 
       document.getElementById("balGMain").textContent = fmtMoneyFromBrl(gRemBrl, 2);
       document.getElementById("balGSub").textContent = `Base ${fmtBrl(gCapBrl, 2)} • Gasto log IA ${fmtMoneyFromBrl(gSpentBrl, 4)}`;
 
       document.getElementById("balTotMain").textContent = fmtMoneyFromBrl(totSpentBrl, 2);
       document.getElementById("balTotSub").textContent =
-        `${appState.rows.length} rodadas (${pubCount} publicadas • ${blkCount} bloqueadas) • X ${fmtBrl(xSpentBrl, 2)}`;
+        `${appState.rows.length} rodadas (${pubCount} publicadas • ${blkCount} bloqueadas) • X ${fmtMoneyFromUsd(xSpentUsd, 2)}`;
 
       const nowSp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
       const todayStr = nowSp.toLocaleDateString("sv-SE");
       const spentToday = appState.rows
         .filter(r => (r.dateOnly || normalizeDateStr(r.dt)) === todayStr)
-        .reduce((a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + b.xBrl)), 0);
+        .reduce((a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + (b.xUsd > 0 ? b.xUsd * fx : b.xBrl))), 0);
 
       const activeDays = new Set(appState.rows.map(r => r.dateOnly || normalizeDateStr(r.dt)).filter(Boolean));
       const daysDiv = Math.max(1, activeDays.size);
@@ -1798,17 +1806,14 @@
         countLabel = `${subset.length} rodadas no mês`;
       }
 
-      const xBrl = subset.reduce((a, b) => a + b.xBrl, 0) / divisor;
+      const xUsd = subset.reduce((a, b) => a + (b.xUsd > 0 ? b.xUsd : b.xBrl / (b.usdBrl || fx)), 0) / divisor;
       const gBrl = subset.reduce((a, b) => a + b.gemBrl, 0) / divisor;
-      const tBrl = subset.reduce(
-        (a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + b.xBrl)),
-        0
-      ) / divisor;
+      const tBrl = (xUsd * fx) + gBrl;
       const dec = appState.period === "post" ? 3 : 2;
 
       document.getElementById("pTitleX").textContent = `X API • ${labelSuffix}`;
-      document.getElementById("pMainX").textContent = fmtMoneyFromBrl(xBrl, dec);
-      document.getElementById("pSubX").textContent = fmtUsd(xBrl / fx, 4);
+      document.getElementById("pMainX").textContent = fmtMoneyFromUsd(xUsd, dec);
+      document.getElementById("pSubX").textContent = appState.currency === "BRL" ? fmtUsd(xUsd, 4) : fmtBrl(xUsd * fx, 4);
 
       document.getElementById("pTitleG").textContent = `Google AI • ${labelSuffix}`;
       document.getElementById("pMainG").textContent = fmtMoneyFromBrl(gBrl, dec);
@@ -1820,12 +1825,14 @@
     }
 
     function renderCharts() {
+      const fx = getFx();
       const byDay = {};
       appState.rows.forEach(r => {
         const d = r.dateOnly || normalizeDateStr(r.dt);
         if (!d) return;
         if (!byDay[d]) byDay[d] = { x: 0, g: 0 };
-        byDay[d].x += r.xBrl;
+        const xValBrl = r.xUsd > 0 ? r.xUsd * fx : r.xBrl;
+        byDay[d].x += xValBrl;
         byDay[d].g += r.gemBrl;
       });
       const days = Object.keys(byDay).sort().slice(-14);
@@ -1851,7 +1858,7 @@
         },
       });
 
-      const sumX = appState.rows.reduce((a, b) => a + b.xBrl, 0);
+      const sumX = appState.rows.reduce((a, b) => a + (b.xUsd > 0 ? b.xUsd * fx : b.xBrl), 0);
       const sumG = appState.rows.reduce((a, b) => a + b.gemBrl, 0);
 
       if (appState.serviceChart) appState.serviceChart.destroy();
@@ -1876,6 +1883,7 @@
     }
 
     function renderRecentTable() {
+      const fx = getFx();
       const tbody = document.getElementById("recentLogBody");
       const top20 = appState.rows.slice(0, 20);
       if (!top20.length) {
@@ -1883,18 +1891,19 @@
         return;
       }
       tbody.innerHTML = top20.map(r => {
-        const tot = typeof r.totalBrl === "number" && r.totalBrl > 0 ? r.totalBrl : (r.gemBrl + r.xBrl);
+        const xValBrl = r.xUsd > 0 ? r.xUsd * fx : r.xBrl;
+        const tot = r.gemBrl + xValBrl;
         const stCls = statusClass(r.status);
         return `
           <tr>
             <td>${r.dt}</td>
             <td><strong>${r.slot}</strong></td>
             <td><span class="st-pill ${stCls}">${r.status || "PUBLICADO"}</span></td>
-            <td>${fmtBrl(r.usdBrl || getFx(), 2)}</td>
+            <td>${fmtBrl(fx, 2)}</td>
             <td>${r.tokIn} / ${r.tokOut}</td>
             <td>${r.imgs || 0}</td>
             <td>${fmtBrl(r.gemBrl, 4)}</td>
-            <td>${fmtBrl(r.xBrl, 4)}</td>
+            <td>${fmtBrl(xValBrl, 4)}</td>
             <td><strong>${fmtBrl(tot, 4)}</strong></td>
           </tr>
         `;
@@ -1963,7 +1972,7 @@
       mults.forEach(m => {
         document.getElementById(m.main).textContent = `${fmtMoneyFromBrl(totDayBrl * m.mult, 2)}${m.suffix}`;
         document.getElementById(m.split).textContent =
-          `IA: ${fmtMoneyFromBrl(iaDayBrl * m.mult, 2)} • X: ${fmtMoneyFromBrl(xDayBrl * m.mult, 2)}`;
+          `IA: ${fmtMoneyFromBrl(iaDayBrl * m.mult, 2)} • X: ${fmtMoneyFromUsd(xDayUsd * m.mult, 2)}`;
       });
     }
 
