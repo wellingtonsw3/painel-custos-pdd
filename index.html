@@ -705,7 +705,7 @@
       <div style="font-size:0.88rem; font-weight:700;">Links CSV Públicos do Google Sheets</div>
       <div class="brand-sub">Os links já estão pré-configurados. Caso altere a planilha, cole abaixo e clique em <strong>Conectar & Atualizar</strong> (o sistema identifica cada aba automaticamente).</div>
       <div class="connect-grid">
-        <input type="text" id="csvUrlInput" placeholder="1) CSV Aba 1 (Controle_Custos / Grade_Mix / Log_Erros / Historico_Publicado)" />
+        <input type="text" id="csvUrlInput" placeholder="1) CSV Aba 1" />
         <input type="text" id="gradeUrlInput" placeholder="2) CSV Aba 2" />
         <input type="text" id="errUrlInput" placeholder="3) CSV Aba 3" />
         <input type="text" id="histUrlInput" placeholder="4) CSV Aba 4" />
@@ -716,20 +716,20 @@
       </div>
     </div>
 
-    <!-- Saldos Pré-Pagos Reais -->
+    <!-- Saldos Conferidos -->
     <section class="balances-strip">
       <div class="bal-card">
-        <div class="bal-label">Saldo X API (Restante Estimado)</div>
-        <div class="bal-main" id="balXMain" style="color:var(--amber);">US$ 9,79</div>
-        <div class="bal-sub" id="balXSub">Base US$ 9,95 • Gasto US$ 0,1600</div>
+        <div class="bal-label">Saldo X API (Conferido: US$ 9,82)</div>
+        <div class="bal-main" id="balXMain" style="color:var(--amber);">US$ 9,82</div>
+        <div class="bal-sub" id="balXSub">Base conciliada US$ 9,98 • Gasto US$ 0,1600</div>
       </div>
       <div class="bal-card">
-        <div class="bal-label">Saldo Google AI (Restante Estimado)</div>
+        <div class="bal-label">Saldo Google AI (Conferido: R$ 200,00)</div>
         <div class="bal-main" id="balGMain" style="color:var(--purple);">R$ 198,79</div>
-        <div class="bal-sub" id="balGSub">Base R$ 200,00 • Gasto R$ 1,2116</div>
+        <div class="bal-sub" id="balGSub">Cloud líquido R$ 0,00 (R$ 2,38 − R$ 2,38) • Log IA R$ 1,2116</div>
       </div>
       <div class="bal-card">
-        <div class="bal-label">Gasto Consolidado Registrado</div>
+        <div class="bal-label">Gasto Consolidado no Log</div>
         <div class="bal-main" id="balTotMain" style="color:#34d399;">R$ 2,14</div>
         <div class="bal-sub" id="balTotSub">15 rodadas (9 publicadas • 6 bloqueadas)</div>
       </div>
@@ -929,7 +929,7 @@
           <div class="param-top" style="color:var(--amber);"><span>Saldo Inicial + Recargas X API (US$)</span></div>
           <div class="money-input-wrap">
             <span class="money-prefix">US$</span>
-            <input type="number" id="initXUsdInput" step="0.01" value="9.95" />
+            <input type="number" id="initXUsdInput" step="0.01" value="9.98" />
           </div>
         </div>
 
@@ -971,7 +971,6 @@
   </div>
 
   <script>
-    // Links CSV publicados na web (identificados automaticamente pelo cabeçalho de cada aba)
     const DEFAULT_SHEET_URLS = [
       "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=2009337709&single=true&output=csv",
       "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=0&single=true&output=csv",
@@ -1025,7 +1024,7 @@
       errorRows: [],
       historyRows: [],
       schedule: DEFAULT_SCHEDULE,
-      xInitialUsd: 9.95,
+      xInitialUsd: 9.98,
       xTopupUsd: 0,
       gInitialBrl: 200.0,
       gTopupBrl: 0,
@@ -1308,21 +1307,24 @@
     }
 
     function processCostMatrix(matrix) {
-      for (let r = 0; r < Math.min(15, matrix.length); r++) {
-        const k = normKey(matrix[r][0]);
-        const val = (matrix[r][2] || "").trim();
-        if (k === "x_api_saldo_inicial_usd" && val) {
-          appState.xInitialUsd = num(val, 9.95);
-          document.getElementById("initXUsdInput").value = appState.xInitialUsd.toFixed(2);
+      for (let r = 0; r < Math.min(18, matrix.length); r++) {
+        for (let col = 0; col < matrix[r].length - 1; col++) {
+          const k = normKey(matrix[r][col]);
+          const val = (matrix[r][col + 1] || matrix[r][col + 2] || "").trim();
+          if (!val) continue;
+          if (k === "x_api_saldo_inicial_usd" || k === "saldo_inicial_conciliado_usd") {
+            appState.xInitialUsd = num(val, 9.98);
+            document.getElementById("initXUsdInput").value = appState.xInitialUsd.toFixed(2);
+          }
+          if (k === "x_api_recargas_bonus_adicionais_usd") appState.xTopupUsd = num(val, 0);
+          if (k === "google_ai_saldo_inicial_brl" || k === "saldo_conferido_oficial_brl") {
+            appState.gInitialBrl = num(val, 200);
+            document.getElementById("initGemBrlInput").value = appState.gInitialBrl.toFixed(2);
+          }
+          if (k === "google_ai_recargas_adicionais_brl") appState.gTopupBrl = num(val, 0);
+          if (k === "kill_switch_teto_diario_brl") appState.dailyKillSwitchBrl = num(val, 15.0);
+          if (k === "alerta_saldo_baixo_dias_minimos") appState.alertDaysThreshold = Math.max(1, Math.round(num(val, 7)));
         }
-        if (k === "x_api_recargas_bonus_adicionais_usd" && val) appState.xTopupUsd = num(val, 0);
-        if (k === "google_ai_saldo_inicial_brl" && val) {
-          appState.gInitialBrl = num(val, 200);
-          document.getElementById("initGemBrlInput").value = appState.gInitialBrl.toFixed(2);
-        }
-        if (k === "google_ai_recargas_adicionais_brl" && val) appState.gTopupBrl = num(val, 0);
-        if (k === "kill_switch_teto_diario_brl" && val) appState.dailyKillSwitchBrl = num(val, 15.0);
-        if (k === "alerta_saldo_baixo_dias_minimos" && val) appState.alertDaysThreshold = Math.max(1, Math.round(num(val, 7)));
       }
 
       let hIdx = -1;
@@ -1639,7 +1641,7 @@
       document.getElementById("balXSub").textContent = `Base ${fmtUsd(xCapUsd, 2)} • Gasto ${fmtUsd(xSpentUsd, 4)}`;
 
       document.getElementById("balGMain").textContent = fmtMoneyFromBrl(gRemBrl, 2);
-      document.getElementById("balGSub").textContent = `Base ${fmtBrl(gCapBrl, 2)} • Gasto ${fmtMoneyFromBrl(gSpentBrl, 4)}`;
+      document.getElementById("balGSub").textContent = `Base ${fmtBrl(gCapBrl, 2)} • Gasto log IA ${fmtMoneyFromBrl(gSpentBrl, 4)}`;
 
       document.getElementById("balTotMain").textContent = fmtMoneyFromBrl(totSpentBrl, 2);
       document.getElementById("balTotSub").textContent =
