@@ -105,7 +105,7 @@
       color: var(--muted);
     }
     .fx-box input {
-      width: 68px;
+      width: 78px;
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
@@ -199,6 +199,38 @@
       cursor: pointer;
     }
 
+    .gov-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+    }
+    .gov-banner.warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .gov-banner.alert {
+      border-color: rgba(251, 113, 133, 0.5);
+      background: rgba(251, 113, 133, 0.09);
+    }
+    .gov-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: #34d399;
+    }
+    .gov-banner.warn .gov-badge { background: var(--amber-bg); color: var(--amber); }
+    .gov-banner.alert .gov-badge { background: var(--rose-bg); color: var(--rose); }
+
     /* Banners Último Post & Próximo Post */
     .last-post-banner {
       display: flex;
@@ -227,6 +259,15 @@
       white-space: pre-line;
       max-width: 760px;
     }
+    .tweet-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--blue);
+      text-decoration: none;
+    }
+    .tweet-link:hover { text-decoration: underline; }
 
     .next-post-banner {
       display: flex;
@@ -337,7 +378,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 14px;
-      margin-bottom: 22px;
+      margin-bottom: 18px;
     }
     @media (max-width: 860px) { .balances-strip { grid-template-columns: 1fr; } }
 
@@ -643,12 +684,12 @@
       <div class="controls-bar">
         <div class="status-chip" id="statusChip">
           <span class="dot"></span>
-          <span id="statusLabel">Dados de Demonstração</span>
+          <span id="statusLabel">Conectando planilha...</span>
         </div>
 
         <div class="fx-box">
           <span>Câmbio: R$</span>
-          <input type="number" id="fxInput" step="0.01" value="5.77" />
+          <input type="number" id="fxInput" step="0.0001" value="5.5841" />
         </div>
 
         <div class="curr-toggle">
@@ -662,12 +703,12 @@
 
     <div class="connect-panel" id="connectPanel">
       <div style="font-size:0.88rem; font-weight:700;">Links CSV Públicos do Google Sheets</div>
-      <div class="brand-sub">No Google Sheets: <strong>Arquivo → Compartilhar → Publicar na web → aba desejada → CSV</strong></div>
+      <div class="brand-sub">Os links já estão pré-configurados. Caso altere a planilha, cole abaixo e clique em <strong>Conectar & Atualizar</strong> (o sistema identifica cada aba automaticamente).</div>
       <div class="connect-grid">
-        <input type="text" id="csvUrlInput" placeholder="1) CSV Controle_Custos (obrigatório): https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
-        <input type="text" id="gradeUrlInput" placeholder="2) CSV Grade_Mix (opcional): https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
-        <input type="text" id="errUrlInput" placeholder="3) CSV Log_Erros (opcional): https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
-        <input type="text" id="histUrlInput" placeholder="4) CSV Historico_Publicado (opcional para texto do último post): https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" />
+        <input type="text" id="csvUrlInput" placeholder="1) CSV Aba 1 (Controle_Custos / Grade_Mix / Log_Erros / Historico_Publicado)" />
+        <input type="text" id="gradeUrlInput" placeholder="2) CSV Aba 2" />
+        <input type="text" id="errUrlInput" placeholder="3) CSV Aba 3" />
+        <input type="text" id="histUrlInput" placeholder="4) CSV Aba 4" />
       </div>
       <div class="connect-actions">
         <button class="btn-primary" onclick="applyCsvUrl()">Conectar & Atualizar</button>
@@ -679,20 +720,26 @@
     <section class="balances-strip">
       <div class="bal-card">
         <div class="bal-label">Saldo X API (Restante Estimado)</div>
-        <div class="bal-main" id="balXMain" style="color:var(--amber);">US$ 9,95</div>
-        <div class="bal-sub" id="balXSub">Inicial US$ 9,95 • Gasto US$ 0,0000</div>
+        <div class="bal-main" id="balXMain" style="color:var(--amber);">US$ 9,79</div>
+        <div class="bal-sub" id="balXSub">Base US$ 9,95 • Gasto US$ 0,1600</div>
       </div>
       <div class="bal-card">
         <div class="bal-label">Saldo Google AI (Restante Estimado)</div>
-        <div class="bal-main" id="balGMain" style="color:var(--purple);">R$ 200,00</div>
-        <div class="bal-sub" id="balGSub">Inicial R$ 200,00 • Gasto R$ 0,0000</div>
+        <div class="bal-main" id="balGMain" style="color:var(--purple);">R$ 198,79</div>
+        <div class="bal-sub" id="balGSub">Base R$ 200,00 • Gasto R$ 1,2116</div>
       </div>
       <div class="bal-card">
         <div class="bal-label">Gasto Consolidado Registrado</div>
-        <div class="bal-main" id="balTotMain" style="color:#34d399;">R$ 0,00</div>
-        <div class="bal-sub" id="balTotSub">0 execuções na aba Controle_Custos</div>
+        <div class="bal-main" id="balTotMain" style="color:#34d399;">R$ 2,14</div>
+        <div class="bal-sub" id="balTotSub">15 rodadas (9 publicadas • 6 bloqueadas)</div>
       </div>
     </section>
+
+    <!-- Aviso de Kill-Switch & Autonomia -->
+    <div class="gov-banner" id="govBanner">
+      <div id="govBannerText">Kill-switch diário: R$ 0,00 / R$ 15,00 • Autonomia estimada: calculando...</div>
+      <span class="gov-badge" id="govBadge">OPERACIONAL</span>
+    </div>
 
     <!-- Último Post, Próximo Post & Grade de Horários -->
     <section class="section-card">
@@ -702,6 +749,7 @@
           <div class="next-main" id="lastPostTitle">Carregando último post...</div>
           <div class="next-sub" id="lastPostSub">Histórico de publicações no X</div>
           <div class="last-post-copy" id="lastPostText"></div>
+          <a class="tweet-link" id="lastPostLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;"></a>
         </div>
         <div class="next-right">
           <span class="kind-badge kind-texto" id="lastPostBadge">Texto</span>
@@ -923,15 +971,16 @@
   </div>
 
   <script>
-    // Conexão manual via botão "⊞ Conectar Planilha" / localStorage
-    const DEFAULT_CSV_URL = "";
-    const DEFAULT_GRADE_CSV_URL = "";
-    const DEFAULT_ERR_CSV_URL = "";
-    const DEFAULT_HIST_CSV_URL = "";
+    // Links CSV publicados na web (identificados automaticamente pelo cabeçalho de cada aba)
+    const DEFAULT_SHEET_URLS = [
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=2009337709&single=true&output=csv",
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=0&single=true&output=csv",
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=1636386439&single=true&output=csv",
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=725097621&single=true&output=csv",
+    ];
 
     const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14"];
 
-    // Grade sincronizada com a aba Grade_Mix atual
     const DEFAULT_SCHEDULE = [
       { slot: "01", time: "07:30", topic: "Primeiras horas do dia (agenda, dólar, exterior)", kind: "Vídeo", weekend: false },
       { slot: "02", time: "08:45", topic: "Pílula educativa (Selic, IPCA, múltiplos, ciclo)", kind: "Texto", weekend: true },
@@ -949,12 +998,22 @@
       { slot: "14", time: "21:15", topic: "O que observar amanhã + pergunta aberta", kind: "Texto", weekend: true },
     ];
 
-    const DEMO_ROWS = [
-      { dt: "2026-11-27 09:35", slot: "Slot 03", slotNum: "03", desc: "tweet_id=2126293799919886760; slot_03: 412in/957out", kind: "Texto", status: "PUBLICADO", usdBrl: 5.7666, tokIn: 412, tokOut: 957, imgs: 0, gemBrl: 0.0225, xBrl: 0.0865, xUsd: 0.015 },
-      { dt: "2026-11-26 18:18", slot: "Slot 08", slotNum: "08", desc: "tweet_id=2126063193474638229; slot_08: 509in/1608out", kind: "Texto", status: "PUBLICADO", usdBrl: 5.8841, tokIn: 509, tokOut: 1608, imgs: 0, gemBrl: 0.0377, xBrl: 0.0883, xUsd: 0.015 },
-      { dt: "2026-11-26 17:59", slot: "Slot 10", slotNum: "10", desc: "tweet_id=2126058257391194563; slot_10: 412in/1058out", kind: "Vídeo", status: "PUBLICADO", usdBrl: 5.8841, tokIn: 412, tokOut: 1058, imgs: 0, gemBrl: 0.0252, xBrl: 0.1177, xUsd: 0.020 },
-      { dt: "2026-11-26 17:27", slot: "Slot 09", slotNum: "09", desc: "tweet_id=2126050429352247602; slot_09: 392in/1065out", kind: "Texto", status: "PUBLICADO", usdBrl: 5.8841, tokIn: 392, tokOut: 1065, imgs: 0, gemBrl: 0.0252, xBrl: 0.0883, xUsd: 0.015 },
-      { dt: "2026-11-26 17:17", slot: "Slot 10", slotNum: "10", desc: "tweet_id=2126047775024468217; slot_10: 397in/891out", kind: "Vídeo", status: "PUBLICADO", usdBrl: 5.8841, tokIn: 397, tokOut: 891, imgs: 0, gemBrl: 0.0214, xBrl: 0.1177, xUsd: 0.020 }
+    const BASE_ROWS = [
+      { dt: "2026-11-27 23:11", slot: "Slot 13", slotNum: "13", desc: "tweet_id=2126499081010725372; slot_13: 540in/1210out; img(1)", kind: "Imagem", status: "PUBLICADO", usdBrl: 5.5841, tokIn: 540, tokOut: 1210, imgs: 1, gemBrl: 0.4229, xBrl: 0.1117, xUsd: 0.020, totalBrl: 0.5346 },
+      { dt: "2026-11-27 23:08", slot: "Slot 06", slotNum: "06", desc: "tweet_id=2126498527245205998; slot_06: 540in/1245out; img(1)", kind: "Imagem", status: "PUBLICADO", usdBrl: 5.5841, tokIn: 540, tokOut: 1245, imgs: 1, gemBrl: 0.4318, xBrl: 0.1117, xUsd: 0.020, totalBrl: 0.5435 },
+      { dt: "2026-11-27 15:57", slot: "Slot 04", slotNum: "04", desc: "tweet_id=2126389971535778281; slot_04: 582in/1068out", kind: "Vídeo", status: "PUBLICADO", usdBrl: 5.7666, tokIn: 582, tokOut: 1068, imgs: 0, gemBrl: 0.0256, xBrl: 0.1153, xUsd: 0.020, totalBrl: 0.1409 },
+      { dt: "2026-11-27 15:45", slot: "Slot 03", slotNum: "03", desc: "tweet_id=2126386957366497538; slot_03: 555in/1031out", kind: "Texto", status: "PUBLICADO", usdBrl: 5.7666, tokIn: 555, tokOut: 1031, imgs: 0, gemBrl: 0.0247, xBrl: 0.0865, xUsd: 0.015, totalBrl: 0.1112 },
+      { dt: "2026-11-27 14:15", slot: "Slot 08", slotNum: "08", desc: "Valor 0.04 não confere com cotações verificadas.; slot_08: 517in/1682out", kind: "Texto", status: "BLOQUEADO_VALIDADOR", usdBrl: 5.7666, tokIn: 517, tokOut: 1682, imgs: 0, gemBrl: 0.0386, xBrl: 0, xUsd: 0, totalBrl: 0.0386 },
+      { dt: "2026-11-27 13:19", slot: "Slot 07", slotNum: "07", desc: "Valor 0.29 não confere com cotações verificadas.; slot_07: 553in/1698out", kind: "Texto", status: "BLOQUEADO_VALIDADOR", usdBrl: 5.7666, tokIn: 553, tokOut: 1698, imgs: 0, gemBrl: 0.0391, xBrl: 0, xUsd: 0, totalBrl: 0.0391 },
+      { dt: "2026-11-27 11:29", slot: "Slot 04", slotNum: "04", desc: "Valor 2.65 não confere com cotações verificadas.; slot_04: 446in/1107out", kind: "Vídeo", status: "BLOQUEADO_VALIDADOR", usdBrl: 5.7666, tokIn: 446, tokOut: 1107, imgs: 0, gemBrl: 0.0259, xBrl: 0, xUsd: 0, totalBrl: 0.0259 },
+      { dt: "2026-11-27 10:57", slot: "Slot 04", slotNum: "04", desc: "Percentual +2.35% não confere com dados verificados.; slot_04: 415in/1052out", kind: "Vídeo", status: "BLOQUEADO_VALIDADOR", usdBrl: 5.7666, tokIn: 415, tokOut: 1052, imgs: 0, gemBrl: 0.0245, xBrl: 0, xUsd: 0, totalBrl: 0.0245 },
+      { dt: "2026-11-27 09:35", slot: "Slot 03", slotNum: "03", desc: "tweet_id=2126293799919886760; slot_03: 412in/957out", kind: "Texto", status: "PUBLICADO", usdBrl: 5.7666, tokIn: 412, tokOut: 957, imgs: 0, gemBrl: 0.0225, xBrl: 0.0865, xUsd: 0.015, totalBrl: 0.1090 },
+      { dt: "2026-11-27 08:12", slot: "Slot 01", slotNum: "01", desc: "Valor 347.857 não confere com cotações verificadas.; slot_01: 402in/960out", kind: "Vídeo", status: "BLOQUEADO_VALIDADOR", usdBrl: 5.7666, tokIn: 402, tokOut: 960, imgs: 0, gemBrl: 0.0225, xBrl: 0, xUsd: 0, totalBrl: 0.0225 },
+      { dt: "2026-11-26 19:22", slot: "Slot 11", slotNum: "11", desc: "Valor 176.8 não confere com cotações verificadas.; slot_11: 443in/999out", kind: "Vídeo", status: "BLOQUEADO_VALIDADOR", usdBrl: 5.8841, tokIn: 443, tokOut: 999, imgs: 0, gemBrl: 0.0240, xBrl: 0, xUsd: 0, totalBrl: 0.0240 },
+      { dt: "2026-11-26 18:18", slot: "Slot 08", slotNum: "08", desc: "tweet_id=2126063193474638229; slot_08: 509in/1608out", kind: "Texto", status: "PUBLICADO", usdBrl: 5.8841, tokIn: 509, tokOut: 1608, imgs: 0, gemBrl: 0.0377, xBrl: 0.0883, xUsd: 0.015, totalBrl: 0.1260 },
+      { dt: "2026-11-26 17:59", slot: "Slot 10", slotNum: "10", desc: "tweet_id=2126058257391194563; slot_10: 412in/1058out", kind: "Vídeo", status: "PUBLICADO", usdBrl: 5.8841, tokIn: 412, tokOut: 1058, imgs: 0, gemBrl: 0.0252, xBrl: 0.1177, xUsd: 0.020, totalBrl: 0.1428 },
+      { dt: "2026-11-26 17:27", slot: "Slot 09", slotNum: "09", desc: "tweet_id=2126050429352247602; slot_09: 392in/1065out", kind: "Texto", status: "PUBLICADO", usdBrl: 5.8841, tokIn: 392, tokOut: 1065, imgs: 0, gemBrl: 0.0252, xBrl: 0.0883, xUsd: 0.015, totalBrl: 0.1135 },
+      { dt: "2026-11-26 17:17", slot: "Slot 10", slotNum: "10", desc: "tweet_id=2126047775024468217; slot_10: 397in/891out", kind: "Vídeo", status: "PUBLICADO", usdBrl: 5.8841, tokIn: 397, tokOut: 891, imgs: 0, gemBrl: 0.0214, xBrl: 0.1177, xUsd: 0.020, totalBrl: 0.1391 },
     ];
 
     let appState = {
@@ -962,7 +1021,7 @@
       period: "post",
       statusFilter: "all",
       isLive: false,
-      rows: DEMO_ROWS,
+      rows: BASE_ROWS,
       errorRows: [],
       historyRows: [],
       schedule: DEFAULT_SCHEDULE,
@@ -970,6 +1029,8 @@
       xTopupUsd: 0,
       gInitialBrl: 200.0,
       gTopupBrl: 0,
+      dailyKillSwitchBrl: 15.0,
+      alertDaysThreshold: 7,
       dailyChart: null,
       serviceChart: null,
     };
@@ -1010,9 +1071,18 @@
       return s.slice(0, 10);
     }
 
+    function sortableDtKey(raw) {
+      const s = String(raw || "").trim();
+      const iso = s.match(/^(\d{4}-\d{2}-\d{2})(?:[T\s](\d{2}:\d{2}(?::\d{2})?))?/);
+      if (iso) return `${iso[1]} ${iso[2] || "00:00:00"}`;
+      const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}(?::\d{2})?))?/);
+      if (br) return `${br[3]}-${br[2]}-${br[1]} ${br[4] || "00:00:00"}`;
+      return s;
+    }
+
     function getFx() {
-      const v = num(document.getElementById("fxInput").value, 5.77);
-      return v > 0 ? v : 5.77;
+      const v = num(document.getElementById("fxInput").value, 5.5841);
+      return v > 0 ? v : 5.5841;
     }
 
     function fmtMoneyFromBrl(brlVal, dec = 2) {
@@ -1042,39 +1112,41 @@
       document.getElementById("connectPanel").classList.toggle("open");
     }
 
+    function getConfiguredUrls() {
+      const inputs = [
+        document.getElementById("csvUrlInput").value.trim(),
+        document.getElementById("gradeUrlInput").value.trim(),
+        document.getElementById("errUrlInput").value.trim(),
+        document.getElementById("histUrlInput").value.trim(),
+      ].filter(Boolean);
+
+      if (inputs.length > 0) return inputs;
+
+      const stored = [
+        localStorage.getItem("pdd_sheet_csv"),
+        localStorage.getItem("pdd_grade_csv"),
+        localStorage.getItem("pdd_err_csv"),
+        localStorage.getItem("pdd_hist_csv"),
+      ].map(v => (v || "").trim()).filter(Boolean);
+
+      return stored.length > 0 ? stored : DEFAULT_SHEET_URLS;
+    }
+
     function applyCsvUrl() {
-      const u = document.getElementById("csvUrlInput").value.trim();
-      const g = document.getElementById("gradeUrlInput").value.trim();
-      const e = document.getElementById("errUrlInput").value.trim();
-      const h = document.getElementById("histUrlInput").value.trim();
-      if (u) {
-        localStorage.setItem("pdd_sheet_csv", u);
-        fetchSheetData(u);
-      }
-      if (g) {
-        localStorage.setItem("pdd_grade_csv", g);
-        fetchGradeData(g);
-      }
-      if (e) {
-        localStorage.setItem("pdd_err_csv", e);
-        fetchErrorData(e);
-      }
-      if (h) {
-        localStorage.setItem("pdd_hist_csv", h);
-        fetchHistoryData(h);
-      }
+      const u1 = document.getElementById("csvUrlInput").value.trim();
+      const u2 = document.getElementById("gradeUrlInput").value.trim();
+      const u3 = document.getElementById("errUrlInput").value.trim();
+      const u4 = document.getElementById("histUrlInput").value.trim();
+      localStorage.setItem("pdd_sheet_csv", u1);
+      localStorage.setItem("pdd_grade_csv", u2);
+      localStorage.setItem("pdd_err_csv", u3);
+      localStorage.setItem("pdd_hist_csv", u4);
+      loadAllSheets(getConfiguredUrls());
       document.getElementById("connectPanel").classList.remove("open");
     }
 
     function refreshConnectedSheets() {
-      const u = document.getElementById("csvUrlInput").value.trim() || localStorage.getItem("pdd_sheet_csv") || DEFAULT_CSV_URL;
-      const g = document.getElementById("gradeUrlInput").value.trim() || localStorage.getItem("pdd_grade_csv") || DEFAULT_GRADE_CSV_URL;
-      const e = document.getElementById("errUrlInput").value.trim() || localStorage.getItem("pdd_err_csv") || DEFAULT_ERR_CSV_URL;
-      const h = document.getElementById("histUrlInput").value.trim() || localStorage.getItem("pdd_hist_csv") || DEFAULT_HIST_CSV_URL;
-      if (u) fetchSheetData(u);
-      if (g) fetchGradeData(g);
-      if (e) fetchErrorData(e);
-      if (h) fetchHistoryData(h);
+      loadAllSheets(getConfiguredUrls());
     }
 
     function markLiveStatus() {
@@ -1125,205 +1197,234 @@
       return "st-err";
     }
 
-    async function fetchGradeData(url) {
-      if (!url) return;
-      try {
-        const sep = url.includes("?") ? "&" : "?";
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`);
-        if (!res.ok) return;
-        const matrix = parseCsv(await res.text());
-        if (matrix.length < 2) return;
-        const headers = matrix[0].map(normKey);
-        const parsed = [];
-        for (let r = 1; r < matrix.length; r++) {
-          const obj = {};
-          headers.forEach((h, i) => { obj[h] = (matrix[r][i] || "").trim(); });
-          const ativo = String(obj.ativo || obj.status || "SIM").toUpperCase();
-          if (["NAO", "NÃO", "NO", "FALSE", "0", "INATIVO", "OFF"].includes(ativo)) continue;
-          const slot = normalizeSlotId(obj.slot_id || obj.id || obj.slot);
-          const time = String(obj.horario || obj.hora || "").trim();
-          if (slot === "00" || !/^\d{1,2}:\d{2}$/.test(time)) continue;
-          const tipo = obj.pauta || obj.tipo || obj.categoria || "Postagem";
-          const tag = String(obj.tag_midia || "").toLowerCase();
-          const usaMidia = ["SIM", "YES", "TRUE", "1"].includes(String(obj.usa_midia || obj.midia || "").toUpperCase());
-          const kind = !usaMidia ? "Texto" : (tag.includes("meme") || tipo.toUpperCase().includes("MEME") ? "Imagem" : "Vídeo");
-          parsed.push({
-            slot,
-            time: time.padStart(5, "0"),
-            topic: tipo,
-            kind,
-            weekend: WEEKEND_SLOTS.includes(slot),
-          });
+    function detectSheetType(matrix) {
+      if (!matrix || matrix.length === 0) return "unknown";
+      const firstRow = matrix[0].map(normKey);
+      if (firstRow.includes("horario") && (firstRow.includes("pauta") || firstRow.includes("tipo"))) {
+        return "grade";
+      }
+      if (firstRow.includes("etapa") && firstRow.includes("motivo")) {
+        return "errors";
+      }
+      if (firstRow.includes("resumo_tema") || firstRow.includes("tweet_id")) {
+        return "history";
+      }
+      for (let r = 0; r < Math.min(25, matrix.length); r++) {
+        const nk = matrix[r].map(normKey);
+        if (nk.includes("custo_total_brl") || nk.includes("parametros_e_conciliacao_de_saldos")) {
+          return "costs";
         }
-        if (parsed.length > 0) {
-          appState.schedule = parsed;
-          renderSchedule();
-        }
-      } catch (e) {
-        console.warn("Grade CSV não carregada:", e);
+      }
+      return "unknown";
+    }
+
+    function processGradeMatrix(matrix) {
+      if (matrix.length < 2) return;
+      const headers = matrix[0].map(normKey);
+      const parsed = [];
+      for (let r = 1; r < matrix.length; r++) {
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = (matrix[r][i] || "").trim(); });
+        const ativo = String(obj.ativo || obj.status || "SIM").toUpperCase();
+        if (["NAO", "NÃO", "NO", "FALSE", "0", "INATIVO", "OFF"].includes(ativo)) continue;
+        const slot = normalizeSlotId(obj.slot_id || obj.id || obj.slot);
+        const time = String(obj.horario || obj.hora || "").trim();
+        if (slot === "00" || !/^\d{1,2}:\d{2}$/.test(time)) continue;
+        const tipo = obj.pauta || obj.tipo || obj.categoria || "Postagem";
+        const tag = String(obj.tag_midia || "").toLowerCase();
+        const usaMidia = ["SIM", "YES", "TRUE", "1"].includes(String(obj.usa_midia || obj.midia || "").toUpperCase());
+        const kind = !usaMidia ? "Texto" : (tag.includes("meme") || tipo.toUpperCase().includes("MEME") ? "Imagem" : "Vídeo");
+        parsed.push({
+          slot,
+          time: time.padStart(5, "0"),
+          topic: tipo,
+          kind,
+          weekend: WEEKEND_SLOTS.includes(slot),
+        });
+      }
+      if (parsed.length > 0) {
+        appState.schedule = parsed;
       }
     }
 
-    async function fetchErrorData(url) {
-      if (!url) return;
-      try {
-        const sep = url.includes("?") ? "&" : "?";
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`);
-        if (!res.ok) return;
-        const matrix = parseCsv(await res.text());
-        if (matrix.length < 2) return;
-        const headers = matrix[0].map(normKey);
-        const parsed = [];
-        for (let r = 1; r < matrix.length; r++) {
-          const obj = {};
-          headers.forEach((h, i) => { obj[h] = (matrix[r][i] || "").trim(); });
-          if (!obj.data_hora) continue;
-          const slotNum = normalizeSlotId(obj.slot_id);
-          parsed.push({
-            dt: obj.data_hora.slice(0, 19),
-            dateOnly: normalizeDateStr(obj.data_hora),
-            slot: `Slot ${slotNum}`,
-            slotNum,
-            etapa: obj.etapa || "ERRO",
-            motivo: obj.motivo || "",
-            detalhe: obj.detalhe || "",
-          });
-        }
-        if (parsed.length > 0) {
-          appState.errorRows = parsed.reverse();
-          markLiveStatus();
-          renderErrorTable();
-          renderSchedule();
-        }
-      } catch (e) {
-        console.warn("Log_Erros CSV não carregado:", e);
+    function processErrorMatrix(matrix) {
+      if (matrix.length < 2) return;
+      const headers = matrix[0].map(normKey);
+      const parsed = [];
+      for (let r = 1; r < matrix.length; r++) {
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = (matrix[r][i] || "").trim(); });
+        if (!obj.data_hora) continue;
+        const slotNum = normalizeSlotId(obj.slot_id);
+        parsed.push({
+          dt: obj.data_hora.slice(0, 19),
+          sortKey: sortableDtKey(obj.data_hora),
+          dateOnly: normalizeDateStr(obj.data_hora),
+          slot: `Slot ${slotNum}`,
+          slotNum,
+          etapa: obj.etapa || "ERRO",
+          motivo: obj.motivo || "",
+          detalhe: obj.detalhe || "",
+        });
+      }
+      if (parsed.length > 0) {
+        parsed.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+        appState.errorRows = parsed;
       }
     }
 
-    async function fetchHistoryData(url) {
-      if (!url) return;
-      try {
-        const sep = url.includes("?") ? "&" : "?";
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`);
-        if (!res.ok) return;
-        const matrix = parseCsv(await res.text());
-        if (matrix.length < 2) return;
-        const headers = matrix[0].map(normKey);
-        const parsed = [];
-        for (let r = 1; r < matrix.length; r++) {
+    function processHistoryMatrix(matrix) {
+      if (matrix.length < 2) return;
+      const headers = matrix[0].map(normKey);
+      const parsed = [];
+      for (let r = 1; r < matrix.length; r++) {
+        const c = matrix[r];
+        if (!c || !c.some(x => String(x || "").trim() !== "")) continue;
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = (c[i] || "").trim(); });
+        const dt = obj.data_hora || (c[0] || "").trim();
+        if (!dt) continue;
+
+        const isLegacyShifted = String(c[5] || "").toUpperCase().includes("PUBLICADO") && headers[1] === "tweet_id";
+        const slotRaw = isLegacyShifted ? c[1] : (obj.slot_id || c[1]);
+        const tema = isLegacyShifted ? (c[3] || "") : (obj.resumo_tema || c[3] || "");
+        const texto = isLegacyShifted ? (c[4] || "") : (obj.texto || obj.texto_tweet || c[4] || "");
+        const tweetId = isLegacyShifted ? (c[6] || "") : (obj.tweet_id || c[6] || "");
+
+        parsed.push({
+          dt: dt.slice(0, 16),
+          sortKey: sortableDtKey(dt),
+          dateOnly: normalizeDateStr(dt),
+          slotNum: normalizeSlotId(slotRaw),
+          tema,
+          texto,
+          tweetId,
+        });
+      }
+      if (parsed.length > 0) {
+        parsed.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+        appState.historyRows = parsed;
+      }
+    }
+
+    function processCostMatrix(matrix) {
+      for (let r = 0; r < Math.min(15, matrix.length); r++) {
+        const k = normKey(matrix[r][0]);
+        const val = (matrix[r][2] || "").trim();
+        if (k === "x_api_saldo_inicial_usd" && val) {
+          appState.xInitialUsd = num(val, 9.95);
+          document.getElementById("initXUsdInput").value = appState.xInitialUsd.toFixed(2);
+        }
+        if (k === "x_api_recargas_bonus_adicionais_usd" && val) appState.xTopupUsd = num(val, 0);
+        if (k === "google_ai_saldo_inicial_brl" && val) {
+          appState.gInitialBrl = num(val, 200);
+          document.getElementById("initGemBrlInput").value = appState.gInitialBrl.toFixed(2);
+        }
+        if (k === "google_ai_recargas_adicionais_brl" && val) appState.gTopupBrl = num(val, 0);
+        if (k === "kill_switch_teto_diario_brl" && val) appState.dailyKillSwitchBrl = num(val, 15.0);
+        if (k === "alerta_saldo_baixo_dias_minimos" && val) appState.alertDaysThreshold = Math.max(1, Math.round(num(val, 7)));
+      }
+
+      let hIdx = -1;
+      for (let r = 0; r < matrix.length; r++) {
+        const nk = matrix[r].map(normKey);
+        if (nk.includes("data_hora") && nk.includes("custo_total_brl")) { hIdx = r; break; }
+      }
+
+      const parsed = [];
+      if (hIdx >= 0) {
+        const headers = matrix[hIdx].map(normKey);
+        for (let r = hIdx + 1; r < matrix.length; r++) {
           const c = matrix[r];
           if (!c || !c.some(x => String(x || "").trim() !== "")) continue;
           const obj = {};
-          headers.forEach((h, i) => { obj[h] = (c[i] || "").trim(); });
-          const dt = obj.data_hora || (c[0] || "").trim();
-          if (!dt) continue;
-          const isShifted = String(c[5] || "").toUpperCase().includes("PUBLICADO");
-          const slotRaw = isShifted ? c[1] : (obj.slot_id || c[2]);
-          const tema = isShifted ? (c[3] || "") : (obj.resumo_tema || c[3] || "");
-          const texto = isShifted ? (c[4] || "") : (obj.texto || obj.texto_tweet || c[4] || "");
-          const tweetId = isShifted ? (c[6] || "") : (obj.tweet_id || c[1] || "");
+          headers.forEach((h, i) => { obj[h] = c[i] || ""; });
+          if (!obj.data_hora) continue;
+          const imgs = Math.round(num(obj.imagens_geradas, 0));
+          const slotNum = normalizeSlotId(obj.slot_id);
+          const kind = inferKindBySlot(slotNum, imgs);
+          const gemBrl = num(obj.custo_gemini_brl, 0);
+          const xBrl = num(obj.custo_x_brl, 0);
+          const rawTot = String(obj.custo_total_brl || "").trim();
+          const totalBrl = rawTot !== "" ? num(rawTot, gemBrl + xBrl) : (gemBrl + xBrl);
+
           parsed.push({
-            dt: dt.slice(0, 16),
-            dateOnly: normalizeDateStr(dt),
-            slotNum: normalizeSlotId(slotRaw),
-            tema,
-            texto,
-            tweetId,
+            dt: obj.data_hora.trim().slice(0, 16),
+            sortKey: sortableDtKey(obj.data_hora),
+            dateOnly: normalizeDateStr(obj.data_hora),
+            slot: `Slot ${slotNum}`,
+            slotNum,
+            desc: obj.observacao || obj.status_execucao || "Execução registrada",
+            kind,
+            status: (obj.status_execucao || "OK").trim(),
+            usdBrl: num(obj.usd_brl, getFx()),
+            tokIn: Math.round(num(obj.tokens_in, 0)),
+            tokOut: Math.round(num(obj.tokens_out, 0)),
+            imgs,
+            gemBrl,
+            xBrl,
+            xUsd: num(obj.custo_x_usd, 0),
+            totalBrl,
           });
         }
-        if (parsed.length > 0) {
-          appState.historyRows = parsed.reverse();
-          markLiveStatus();
-          renderLastPost();
-          renderSchedule();
+      }
+
+      if (parsed.length > 0) {
+        parsed.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+        appState.rows = parsed;
+        const latestFx = appState.rows[0].usdBrl;
+        if (latestFx > 0) {
+          document.getElementById("fxInput").value = latestFx.toFixed(4);
         }
-      } catch (e) {
-        console.warn("Historico_Publicado CSV não carregado:", e);
       }
     }
 
-    async function fetchSheetData(url) {
-      if (!url) return;
-      try {
-        const sep = url.includes("?") ? "&" : "?";
-        const res = await fetch(`${url}${sep}_t=${Date.now()}`);
-        if (!res.ok) throw new Error("Falha HTTP");
-        const matrix = parseCsv(await res.text());
-
-        for (let r = 0; r < Math.min(15, matrix.length); r++) {
-          const k = normKey(matrix[r][0]);
-          const val = (matrix[r][2] || "").trim();
-          if (k === "x_api_saldo_inicial_usd" && val) {
-            appState.xInitialUsd = num(val, 9.95);
-            document.getElementById("initXUsdInput").value = appState.xInitialUsd.toFixed(2);
+    async function loadAllSheets(urls) {
+      let anyLive = false;
+      await Promise.all((urls || []).map(async (url) => {
+        if (!url) return;
+        try {
+          const sep = url.includes("?") ? "&" : "?";
+          const res = await fetch(`${url}${sep}_t=${Date.now()}`);
+          if (!res.ok) return;
+          const matrix = parseCsv(await res.text());
+          const kind = detectSheetType(matrix);
+          if (kind === "costs") {
+            processCostMatrix(matrix);
+            anyLive = true;
+          } else if (kind === "grade") {
+            processGradeMatrix(matrix);
+            anyLive = true;
+          } else if (kind === "errors") {
+            processErrorMatrix(matrix);
+            anyLive = true;
+          } else if (kind === "history") {
+            processHistoryMatrix(matrix);
+            anyLive = true;
           }
-          if (k === "x_api_recargas_bonus_adicionais_usd" && val) appState.xTopupUsd = num(val, 0);
-          if (k === "google_ai_saldo_inicial_brl" && val) {
-            appState.gInitialBrl = num(val, 200);
-            document.getElementById("initGemBrlInput").value = appState.gInitialBrl.toFixed(2);
-          }
-          if (k === "google_ai_recargas_adicionais_brl" && val) appState.gTopupBrl = num(val, 0);
+        } catch (err) {
+          console.warn("Falha ao carregar CSV:", url, err);
         }
+      }));
 
-        let hIdx = -1;
-        for (let r = 0; r < matrix.length; r++) {
-          const nk = matrix[r].map(normKey);
-          if (nk.includes("data_hora") && nk.includes("custo_total_brl")) { hIdx = r; break; }
-        }
-
-        const parsed = [];
-        if (hIdx >= 0) {
-          const headers = matrix[hIdx].map(normKey);
-          for (let r = hIdx + 1; r < matrix.length; r++) {
-            const c = matrix[r];
-            if (!c || !c.some(x => String(x || "").trim() !== "")) continue;
-            const obj = {};
-            headers.forEach((h, i) => { obj[h] = c[i] || ""; });
-            if (!obj.data_hora) continue;
-            const imgs = Math.round(num(obj.imagens_geradas, 0));
-            const slotNum = normalizeSlotId(obj.slot_id);
-            const kind = inferKindBySlot(slotNum, imgs);
-            parsed.push({
-              dt: obj.data_hora.trim().slice(0, 16),
-              dateOnly: normalizeDateStr(obj.data_hora),
-              slot: `Slot ${slotNum}`,
-              slotNum,
-              desc: obj.observacao || obj.status_execucao || "Execução registrada",
-              kind,
-              status: (obj.status_execucao || "OK").trim(),
-              usdBrl: num(obj.usd_brl, getFx()),
-              tokIn: Math.round(num(obj.tokens_in, 0)),
-              tokOut: Math.round(num(obj.tokens_out, 0)),
-              imgs,
-              gemBrl: num(obj.custo_gemini_brl, 0),
-              xBrl: num(obj.custo_x_brl, 0),
-              xUsd: num(obj.custo_x_usd, 0),
-            });
-          }
-        }
-
-        if (parsed.length > 0) {
-          appState.rows = [...parsed].reverse();
-          markLiveStatus();
-          const latestFx = appState.rows[0].usdBrl;
-          if (latestFx > 0) {
-            document.getElementById("fxInput").value = latestFx.toFixed(4);
-          }
-        }
-        renderAll();
-      } catch (e) {
-        console.warn("Usando demonstração:", e);
+      if (anyLive) {
+        markLiveStatus();
+      } else {
+        document.getElementById("statusLabel").textContent = "Base Local Consolidada";
       }
+      renderAll();
     }
 
     function renderLastPost() {
       const publishedRows = appState.rows.filter(r => String(r.status).toUpperCase().includes("PUBLICADO"));
       const latestPub = publishedRows[0] || (!appState.isLive ? appState.rows[0] : null);
+      const linkEl = document.getElementById("lastPostLink");
 
       if (!latestPub && appState.historyRows.length === 0) {
         document.getElementById("lastPostTitle").textContent = "Nenhum post publicado registrado ainda";
         document.getElementById("lastPostSub").textContent = "Aguardando publicação confirmada no X";
         document.getElementById("lastPostText").textContent = "";
+        linkEl.style.display = "none";
         applyKindBadge(document.getElementById("lastPostBadge"), "Texto");
         document.getElementById("lastPostStatus").textContent = "Sem postagem";
         return;
@@ -1346,12 +1447,23 @@
         h => h.slotNum === baseItem.slotNum && h.dt.slice(0, 13) === baseItem.dt.slice(0, 13)
       ) || appState.historyRows.find(h => h.slotNum === baseItem.slotNum) || appState.historyRows[0];
 
+      const obsMatch = String(baseItem.desc || "").match(/tweet_id=(\d+)/);
+      const tweetId = (histMatch && histMatch.tweetId) || (obsMatch ? obsMatch[1] : "");
+
       document.getElementById("lastPostTitle").textContent =
         `${baseItem.slot} • ${baseItem.dt} BRT — ${histMatch && histMatch.tema ? histMatch.tema : topic}`;
       document.getElementById("lastPostSub").textContent =
         `Custos: IA ${fmtMoneyFromBrl(baseItem.gemBrl, 4)} | X ${fmtMoneyFromBrl(baseItem.xBrl, 4)}`;
       document.getElementById("lastPostText").textContent =
         (histMatch && histMatch.texto) ? `“${histMatch.texto}”` : "";
+
+      if (tweetId && /^\d+$/.test(tweetId)) {
+        linkEl.href = `https://x.com/PracaDoDinheiro/status/${tweetId}`;
+        linkEl.textContent = `Ver no X (ID ${tweetId}) →`;
+        linkEl.style.display = "inline-block";
+      } else {
+        linkEl.style.display = "none";
+      }
 
       applyKindBadge(document.getElementById("lastPostBadge"), baseItem.kind);
       document.getElementById("lastPostStatus").textContent = "Postado";
@@ -1369,30 +1481,28 @@
       const postedToday = new Set();
       const erroredToday = new Set();
 
-      if (appState.isLive) {
-        appState.rows.forEach(r => {
-          const rDate = r.dateOnly || normalizeDateStr(r.dt);
-          if (rDate !== todayStr || !r.slotNum || r.slotNum === "00") return;
-          const stUp = String(r.status || "").toUpperCase();
-          if (stUp.includes("PUBLICADO")) {
-            postedToday.add(r.slotNum);
-          } else if (stUp.includes("BLOQUEADO") || stUp.includes("ERRO") || stUp.includes("FALHA") || stUp.includes("KILL")) {
-            erroredToday.add(r.slotNum);
-          }
-        });
-        appState.historyRows.forEach(h => {
-          const hDate = h.dateOnly || normalizeDateStr(h.dt);
-          if (hDate === todayStr && h.slotNum && h.slotNum !== "00") {
-            postedToday.add(h.slotNum);
-          }
-        });
-        appState.errorRows.forEach(e => {
-          const eDate = e.dateOnly || normalizeDateStr(e.dt);
-          if (eDate === todayStr && e.slotNum && e.slotNum !== "00") {
-            erroredToday.add(e.slotNum);
-          }
-        });
-      }
+      appState.rows.forEach(r => {
+        const rDate = r.dateOnly || normalizeDateStr(r.dt);
+        if (rDate !== todayStr || !r.slotNum || r.slotNum === "00") return;
+        const stUp = String(r.status || "").toUpperCase();
+        if (stUp.includes("PUBLICADO")) {
+          postedToday.add(r.slotNum);
+        } else if (stUp.includes("BLOQUEADO") || stUp.includes("ERRO") || stUp.includes("FALHA") || stUp.includes("KILL")) {
+          erroredToday.add(r.slotNum);
+        }
+      });
+      appState.historyRows.forEach(h => {
+        const hDate = h.dateOnly || normalizeDateStr(h.dt);
+        if (hDate === todayStr && h.slotNum && h.slotNum !== "00") {
+          postedToday.add(h.slotNum);
+        }
+      });
+      appState.errorRows.forEach(e => {
+        const eDate = e.dateOnly || normalizeDateStr(e.dt);
+        if (eDate === todayStr && e.slotNum && e.slotNum !== "00") {
+          erroredToday.add(e.slotNum);
+        }
+      });
 
       let nextItem = null;
       let minsUntil = null;
@@ -1445,15 +1555,15 @@
           stLabel = "Próximo";
           stCls = "st-next";
           itemCls = "sched-item is-next";
-        } else if (appState.isLive && postedToday.has(item.slot)) {
+        } else if (postedToday.has(item.slot)) {
           stLabel = "Postado";
           stCls = "st-done";
           itemCls = "sched-item is-done";
-        } else if (appState.isLive && erroredToday.has(item.slot)) {
+        } else if (erroredToday.has(item.slot)) {
           stLabel = "Erro ao gerar";
           stCls = "st-error";
           itemCls = "sched-item is-error";
-        } else if (appState.isLive && sMins < nowMins) {
+        } else if (sMins < nowMins) {
           stLabel = "Não postado";
           stCls = "st-missed";
           itemCls = "sched-item is-missed";
@@ -1508,11 +1618,9 @@
 
     function renderBalances() {
       const fx = getFx();
-      const xSpentUsd = appState.isLive
-        ? appState.rows.reduce((a, b) => a + (b.xUsd > 0 ? b.xUsd : b.xBrl / (b.usdBrl || fx)), 0)
-        : 0;
-      const gSpentBrl = appState.isLive ? appState.rows.reduce((a, b) => a + b.gemBrl, 0) : 0;
-      const xSpentBrl = appState.isLive ? appState.rows.reduce((a, b) => a + b.xBrl, 0) : 0;
+      const xSpentUsd = appState.rows.reduce((a, b) => a + (b.xUsd > 0 ? b.xUsd : b.xBrl / (b.usdBrl || fx)), 0);
+      const gSpentBrl = appState.rows.reduce((a, b) => a + b.gemBrl, 0);
+      const xSpentBrl = appState.rows.reduce((a, b) => a + b.xBrl, 0);
 
       const xCapUsd = num(document.getElementById("initXUsdInput").value, appState.xInitialUsd + appState.xTopupUsd);
       const xRemUsd = Math.max(0, xCapUsd - xSpentUsd);
@@ -1520,7 +1628,10 @@
       const gCapBrl = num(document.getElementById("initGemBrlInput").value, appState.gInitialBrl + appState.gTopupBrl);
       const gRemBrl = Math.max(0, gCapBrl - gSpentBrl);
 
-      const totSpentBrl = xSpentBrl + gSpentBrl;
+      const totSpentBrl = appState.rows.reduce(
+        (a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + b.xBrl)),
+        0
+      );
       const pubCount = appState.rows.filter(r => String(r.status).toUpperCase().includes("PUBLICADO")).length;
       const blkCount = appState.rows.length - pubCount;
 
@@ -1531,9 +1642,43 @@
       document.getElementById("balGSub").textContent = `Base ${fmtBrl(gCapBrl, 2)} • Gasto ${fmtMoneyFromBrl(gSpentBrl, 4)}`;
 
       document.getElementById("balTotMain").textContent = fmtMoneyFromBrl(totSpentBrl, 2);
-      document.getElementById("balTotSub").textContent = appState.isLive
-        ? `${appState.rows.length} rodadas (${pubCount} publicadas • ${blkCount} bloqueadas/erro)`
-        : "Modo demonstração (conecte o CSV para dados ao vivo)";
+      document.getElementById("balTotSub").textContent =
+        `${appState.rows.length} rodadas (${pubCount} publicadas • ${blkCount} bloqueadas) • X ${fmtBrl(xSpentBrl, 2)}`;
+
+      const nowSp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const todayStr = nowSp.toLocaleDateString("sv-SE");
+      const spentToday = appState.rows
+        .filter(r => (r.dateOnly || normalizeDateStr(r.dt)) === todayStr)
+        .reduce((a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + b.xBrl)), 0);
+
+      const activeDays = new Set(appState.rows.map(r => r.dateOnly || normalizeDateStr(r.dt)).filter(Boolean));
+      const daysDiv = Math.max(1, activeDays.size);
+      const avgXUsdDay = xSpentUsd / daysDiv;
+      const avgGemBrlDay = gSpentBrl / daysDiv;
+      const estXDays = avgXUsdDay > 0 ? (xRemUsd / avgXUsdDay) : null;
+      const estGemDays = avgGemBrlDay > 0 ? (gRemBrl / avgGemBrlDay) : null;
+      const minDays = [estXDays, estGemDays].filter(v => v !== null);
+      const autText = minDays.length ? `${Math.min(...minDays).toFixed(1)}d` : "—";
+
+      const killLimit = appState.dailyKillSwitchBrl || 15.0;
+      const banner = document.getElementById("govBanner");
+      const badge = document.getElementById("govBadge");
+      banner.classList.remove("warn", "alert");
+
+      const xDaysTxt = estXDays !== null ? `${estXDays.toFixed(1)}d` : "—";
+      const gDaysTxt = estGemDays !== null ? `${estGemDays.toFixed(1)}d` : "—";
+      document.getElementById("govBannerText").textContent =
+        `Kill-switch diário: ${fmtBrl(spentToday, 2)} / ${fmtBrl(killLimit, 2)} • Autonomia estimada: X ${xDaysTxt} | Gemini ${gDaysTxt}`;
+
+      if (spentToday >= killLimit) {
+        banner.classList.add("alert");
+        badge.textContent = "KILL-SWITCH ATIVO";
+      } else if (autText !== "—" && parseFloat(autText) < appState.alertDaysThreshold) {
+        banner.classList.add("warn");
+        badge.textContent = `SALDO BAIXO (< ${appState.alertDaysThreshold}d)`;
+      } else {
+        badge.textContent = "OPERACIONAL";
+      }
     }
 
     function renderPeriodDetail() {
@@ -1570,7 +1715,10 @@
 
       const xBrl = subset.reduce((a, b) => a + b.xBrl, 0) / divisor;
       const gBrl = subset.reduce((a, b) => a + b.gemBrl, 0) / divisor;
-      const tBrl = xBrl + gBrl;
+      const tBrl = subset.reduce(
+        (a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + b.xBrl)),
+        0
+      ) / divisor;
       const dec = appState.period === "post" ? 3 : 2;
 
       document.getElementById("pTitleX").textContent = `X API • ${labelSuffix}`;
@@ -1650,7 +1798,7 @@
         return;
       }
       tbody.innerHTML = top20.map(r => {
-        const tot = r.gemBrl + r.xBrl;
+        const tot = typeof r.totalBrl === "number" && r.totalBrl > 0 ? r.totalBrl : (r.gemBrl + r.xBrl);
         const stCls = statusClass(r.status);
         return `
           <tr>
@@ -1767,28 +1915,14 @@
     ["fxInput", "postsPerDaySlider", "imgRatioSlider", "initGemBrlInput", "initXUsdInput", "xPostCostInput", "xMediaCostInput"]
       .forEach(id => document.getElementById(id).addEventListener("input", renderAll));
 
-    const savedUrl = DEFAULT_CSV_URL || localStorage.getItem("pdd_sheet_csv") || "";
-    const savedGradeUrl = DEFAULT_GRADE_CSV_URL || localStorage.getItem("pdd_grade_csv") || "";
-    const savedErrUrl = DEFAULT_ERR_CSV_URL || localStorage.getItem("pdd_err_csv") || "";
-    const savedHistUrl = DEFAULT_HIST_CSV_URL || localStorage.getItem("pdd_hist_csv") || "";
-    if (savedUrl) {
-      document.getElementById("csvUrlInput").value = savedUrl;
-      fetchSheetData(savedUrl);
-    }
-    if (savedGradeUrl) {
-      document.getElementById("gradeUrlInput").value = savedGradeUrl;
-      fetchGradeData(savedGradeUrl);
-    }
-    if (savedErrUrl) {
-      document.getElementById("errUrlInput").value = savedErrUrl;
-      fetchErrorData(savedErrUrl);
-    }
-    if (savedHistUrl) {
-      document.getElementById("histUrlInput").value = savedHistUrl;
-      fetchHistoryData(savedHistUrl);
-    }
+    const initialUrls = getConfiguredUrls();
+    if (initialUrls[0]) document.getElementById("csvUrlInput").value = initialUrls[0];
+    if (initialUrls[1]) document.getElementById("gradeUrlInput").value = initialUrls[1];
+    if (initialUrls[2]) document.getElementById("errUrlInput").value = initialUrls[2];
+    if (initialUrls[3]) document.getElementById("histUrlInput").value = initialUrls[3];
 
     renderAll();
+    loadAllSheets(initialUrls);
     setInterval(renderSchedule, 30000);
   </script>
 </body>
