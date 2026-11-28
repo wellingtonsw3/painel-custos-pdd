@@ -252,17 +252,47 @@
       font-weight: 800;
     }
     .last-post-copy {
-      font-size: 0.86rem;
-      color: #e2e8f0;
-      margin-top: 6px;
-      line-height: 1.45;
+      font-size: 0.88rem;
+      color: #f1f5f9;
+      margin-top: 8px;
+      line-height: 1.48;
       white-space: pre-line;
-      max-width: 760px;
+      max-width: 780px;
+    }
+    .last-post-media {
+      margin-top: 12px;
+      max-width: 520px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #060b14;
+    }
+    .last-post-media img {
+      display: block;
+      width: 100%;
+      max-height: 440px;
+      object-fit: contain;
+      background: #060b14;
+    }
+    .media-placeholder-card {
+      padding: 14px 16px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .media-placeholder-title {
+      font-weight: 800;
+      color: var(--purple);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
     }
     .tweet-link {
       display: inline-block;
-      margin-top: 8px;
-      font-size: 0.78rem;
+      margin-top: 10px;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--blue);
       text-decoration: none;
@@ -709,6 +739,7 @@
         <input type="text" id="gradeUrlInput" placeholder="2) CSV Aba 2" />
         <input type="text" id="errUrlInput" placeholder="3) CSV Aba 3" />
         <input type="text" id="histUrlInput" placeholder="4) CSV Aba 4" />
+        <input type="text" id="mediaUrlInput" placeholder="5) URL pública opcional da mídia do último post (se hospedada)" />
       </div>
       <div class="connect-actions">
         <button class="btn-primary" onclick="applyCsvUrl()">Conectar & Atualizar</button>
@@ -749,6 +780,7 @@
           <div class="next-main" id="lastPostTitle">Carregando último post...</div>
           <div class="next-sub" id="lastPostSub">Histórico de publicações no X</div>
           <div class="last-post-copy" id="lastPostText"></div>
+          <div class="last-post-media" id="lastPostMedia" style="display:none;"></div>
           <a class="tweet-link" id="lastPostLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;"></a>
         </div>
         <div class="next-right">
@@ -1030,6 +1062,7 @@
       gTopupBrl: 0,
       dailyKillSwitchBrl: 15.0,
       alertDaysThreshold: 7,
+      mediaUrlOverride: "",
       dailyChart: null,
       serviceChart: null,
     };
@@ -1136,15 +1169,19 @@
       const u2 = document.getElementById("gradeUrlInput").value.trim();
       const u3 = document.getElementById("errUrlInput").value.trim();
       const u4 = document.getElementById("histUrlInput").value.trim();
+      const u5 = document.getElementById("mediaUrlInput").value.trim();
       localStorage.setItem("pdd_sheet_csv", u1);
       localStorage.setItem("pdd_grade_csv", u2);
       localStorage.setItem("pdd_err_csv", u3);
       localStorage.setItem("pdd_hist_csv", u4);
+      localStorage.setItem("pdd_media_url", u5);
+      appState.mediaUrlOverride = u5;
       loadAllSheets(getConfiguredUrls());
       document.getElementById("connectPanel").classList.remove("open");
     }
 
     function refreshConnectedSheets() {
+      appState.mediaUrlOverride = document.getElementById("mediaUrlInput").value.trim() || localStorage.getItem("pdd_media_url") || "";
       loadAllSheets(getConfiguredUrls());
     }
 
@@ -1289,6 +1326,7 @@
         const tema = isLegacyShifted ? (c[3] || "") : (obj.resumo_tema || c[3] || "");
         const texto = isLegacyShifted ? (c[4] || "") : (obj.texto || obj.texto_tweet || c[4] || "");
         const tweetId = isLegacyShifted ? (c[6] || "") : (obj.tweet_id || c[6] || "");
+        const mediaUrl = obj.media_url || obj.imagem_url || obj.url_midia || "";
 
         parsed.push({
           dt: dt.slice(0, 16),
@@ -1298,6 +1336,7 @@
           tema,
           texto,
           tweetId,
+          mediaUrl,
         });
       }
       if (parsed.length > 0) {
@@ -1417,15 +1456,56 @@
       renderAll();
     }
 
+    function renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId) {
+      const hasMedia = baseItem.kind === "Imagem" || baseItem.kind === "Vídeo" || (baseItem.imgs && baseItem.imgs > 0);
+      const customUrl = (appState.mediaUrlOverride || (histMatch && histMatch.mediaUrl) || "").trim();
+
+      if (!hasMedia && !customUrl) {
+        mediaBox.style.display = "none";
+        mediaBox.innerHTML = "";
+        return;
+      }
+
+      mediaBox.style.display = "block";
+      const safeLabel = baseItem.kind === "Vídeo" ? "Prévia de Mídia (Vídeo Loop)" : "Prévia de Mídia (Meme / Imagem)";
+      const tweetRef = tweetId && /^\d+$/.test(tweetId)
+        ? `<a class="tweet-link" href="https://x.com/PracaDoDinheiro/status/${tweetId}" target="_blank" rel="noopener noreferrer" style="margin-top:6px;">Abrir post com mídia no X →</a>`
+        : "";
+
+      const fallbackCardHtml = `
+        <div class="media-placeholder-card">
+          <div class="media-placeholder-title">${safeLabel}</div>
+          <div>A mídia gerada pelo bot foi enviada diretamente via X API na publicação deste post.</div>
+          ${tweetRef}
+        </div>
+      `;
+
+      if (customUrl) {
+        mediaBox.innerHTML = `
+          <img src="${customUrl}" alt="${safeLabel}" />
+        `;
+        const imgEl = mediaBox.querySelector("img");
+        if (imgEl) {
+          imgEl.onerror = () => {
+            mediaBox.innerHTML = fallbackCardHtml;
+          };
+        }
+      } else {
+        mediaBox.innerHTML = fallbackCardHtml;
+      }
+    }
+
     function renderLastPost() {
       const publishedRows = appState.rows.filter(r => String(r.status).toUpperCase().includes("PUBLICADO"));
       const latestPub = publishedRows[0] || (!appState.isLive ? appState.rows[0] : null);
       const linkEl = document.getElementById("lastPostLink");
+      const mediaBox = document.getElementById("lastPostMedia");
 
       if (!latestPub && appState.historyRows.length === 0) {
         document.getElementById("lastPostTitle").textContent = "Nenhum post publicado registrado ainda";
         document.getElementById("lastPostSub").textContent = "Aguardando publicação confirmada no X";
         document.getElementById("lastPostText").textContent = "";
+        mediaBox.style.display = "none";
         linkEl.style.display = "none";
         applyKindBadge(document.getElementById("lastPostBadge"), "Texto");
         document.getElementById("lastPostStatus").textContent = "Sem postagem";
@@ -1441,6 +1521,7 @@
         status: "PUBLICADO",
         gemBrl: 0,
         xBrl: 0,
+        imgs: 0,
       };
 
       const schedItem = appState.schedule.find(s => s.slot === baseItem.slotNum);
@@ -1458,6 +1539,8 @@
         `Custos: IA ${fmtMoneyFromBrl(baseItem.gemBrl, 4)} | X ${fmtMoneyFromBrl(baseItem.xBrl, 4)}`;
       document.getElementById("lastPostText").textContent =
         (histMatch && histMatch.texto) ? `“${histMatch.texto}”` : "";
+
+      renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId);
 
       if (tweetId && /^\d+$/.test(tweetId)) {
         linkEl.href = `https://x.com/PracaDoDinheiro/status/${tweetId}`;
@@ -1916,6 +1999,11 @@
 
     ["fxInput", "postsPerDaySlider", "imgRatioSlider", "initGemBrlInput", "initXUsdInput", "xPostCostInput", "xMediaCostInput"]
       .forEach(id => document.getElementById(id).addEventListener("input", renderAll));
+
+    appState.mediaUrlOverride = localStorage.getItem("pdd_media_url") || "";
+    if (appState.mediaUrlOverride) {
+      document.getElementById("mediaUrlInput").value = appState.mediaUrlOverride;
+    }
 
     const initialUrls = getConfiguredUrls();
     if (initialUrls[0]) document.getElementById("csvUrlInput").value = initialUrls[0];
