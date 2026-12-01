@@ -1277,12 +1277,8 @@
         if (c === '"' && q && n === '"') { cur += '"'; i++; }
         else if (c === '"') { q = !q; }
         else if (c === "," && !q) { row.push(cur); cur = ""; }
-        else if ((c === "
-" || c === "
-") && !q) {
-          if (c === "
-" && n === "
-") i++;
+        else if ((c === "\n" || c === "\r") && !q) {
+          if (c === "\r" && n === "\n") i++;
           row.push(cur); rows.push(row); row = []; cur = "";
         } else { cur += c; }
       }
@@ -1291,7 +1287,7 @@
     }
 
     function normKey(s) {
-      return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+      return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
     }
 
