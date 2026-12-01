@@ -147,6 +147,22 @@
     }
     .btn-connect:hover { border-color: var(--green); color: #34d399; }
 
+    .btn-refresh-top {
+      background: var(--green-bg);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-refresh-top:hover { background: rgba(16, 185, 129, 0.24); }
+    .btn-refresh-top:disabled { opacity: 0.6; cursor: wait; }
+
     .connect-panel {
       display: none;
       background: var(--surface);
@@ -259,6 +275,25 @@
       white-space: pre-line;
       max-width: 780px;
     }
+    .last-post-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #cbd5e1;
+    }
+    .meta-pill.research { color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
     .last-post-media {
       margin-top: 12px;
       max-width: 520px;
@@ -727,6 +762,7 @@
           <button class="curr-btn" id="btnUsd" onclick="setCurrency('USD')">US$ (USD)</button>
         </div>
 
+        <button class="btn-refresh-top" id="btnRefreshTop" onclick="refreshConnectedSheets()" title="Recarregar dados da planilha agora">↻ Atualizar</button>
         <button class="btn-connect" onclick="toggleConnectPanel()">⊞ Conectar Planilha</button>
       </div>
     </header>
@@ -779,6 +815,7 @@
           <div class="last-label">Último Post</div>
           <div class="next-main" id="lastPostTitle">Carregando último post...</div>
           <div class="next-sub" id="lastPostSub">Histórico de publicações no X</div>
+          <div class="last-post-meta" id="lastPostMeta" style="display:none;"></div>
           <div class="last-post-copy" id="lastPostText"></div>
           <div class="last-post-media" id="lastPostMedia" style="display:none;"></div>
           <a class="tweet-link" id="lastPostLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;"></a>
@@ -802,7 +839,7 @@
       </div>
 
       <div class="section-title">Grade de Horários</div>
-      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília (BRT) • Status: Agendado, Postado, Não postado, Erro ao gerar, Próximo</div>
+      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília • Status: Agendado, Postado, Não postado, Erro ao gerar, Próximo</div>
       <div class="schedule-grid" id="scheduleGrid"></div>
     </section>
 
@@ -1052,6 +1089,7 @@
       period: "post",
       statusFilter: "all",
       isLive: false,
+      lastSyncTime: "",
       rows: BASE_ROWS,
       errorRows: [],
       historyRows: [],
@@ -1110,6 +1148,10 @@
       const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}(?::\d{2})?))?/);
       if (br) return `${br[3]}-${br[2]}-${br[1]} ${br[4] || "00:00:00"}`;
       return s;
+    }
+
+    function getSpNow() {
+      return new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
     }
 
     function getFx() {
@@ -1188,16 +1230,30 @@
       document.getElementById("connectPanel").classList.remove("open");
     }
 
-    function refreshConnectedSheets() {
+    async function refreshConnectedSheets() {
+      const btn = document.getElementById("btnRefreshTop");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "↻ Atualizando...";
+      }
       appState.mediaUrlOverride = document.getElementById("mediaUrlInput").value.trim() || localStorage.getItem("pdd_media_url") || "";
-      loadAllSheets(getConfiguredUrls());
+      try {
+        await loadAllSheets(getConfiguredUrls());
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "↻ Atualizar";
+        }
+      }
     }
 
     function markLiveStatus() {
       appState.isLive = true;
+      const nowSp = getSpNow();
+      appState.lastSyncTime = nowSp.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       const chip = document.getElementById("statusChip");
       chip.classList.add("live");
-      document.getElementById("statusLabel").textContent = "Planilha Conectada";
+      document.getElementById("statusLabel").textContent = `Planilha Conectada (${appState.lastSyncTime})`;
     }
 
     function parseCsv(text) {
@@ -1208,8 +1264,12 @@
         if (c === '"' && q && n === '"') { cur += '"'; i++; }
         else if (c === '"') { q = !q; }
         else if (c === "," && !q) { row.push(cur); cur = ""; }
-        else if ((c === "\n" || c === "\r") && !q) {
-          if (c === "\r" && n === "\n") i++;
+        else if ((c === "
+" || c === "
+") && !q) {
+          if (c === "
+" && n === "
+") i++;
           row.push(cur); rows.push(row); row = []; cur = "";
         } else { cur += c; }
       }
@@ -1218,7 +1278,7 @@
     }
 
     function normKey(s) {
-      return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
         .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
     }
 
@@ -1239,6 +1299,16 @@
       if (up.includes("DRY_RUN")) return "st-dry";
       if (up.includes("BLOQUEADO") || up.includes("KILL")) return "st-blk";
       return "st-err";
+    }
+
+    function extractResearchHourFromText(texto, slotNum) {
+      if (["06", "13"].includes(slotNum)) return "";
+      const raw = String(texto || "");
+      const mParen = raw.match(/\(\s*(\d{1,2}:\d{2})\s*\)/);
+      if (mParen) return mParen[1];
+      const mAs = raw.match(/(?:às|as)\s+(\d{1,2}:\d{2})/i);
+      if (mAs) return mAs[1];
+      return "";
     }
 
     function detectSheetType(matrix) {
@@ -1430,7 +1500,7 @@
         if (!url) return;
         try {
           const sep = url.includes("?") ? "&" : "?";
-          const res = await fetch(`${url}${sep}_t=${Date.now()}`);
+          const res = await fetch(`${url}${sep}_t=${Date.now()}`, { cache: "no-store" });
           if (!res.ok) return;
           const matrix = parseCsv(await res.text());
           const kind = detectSheetType(matrix);
@@ -1504,11 +1574,13 @@
       const latestPub = publishedRows[0] || (!appState.isLive ? appState.rows[0] : null);
       const linkEl = document.getElementById("lastPostLink");
       const mediaBox = document.getElementById("lastPostMedia");
+      const metaBox = document.getElementById("lastPostMeta");
 
       if (!latestPub && appState.historyRows.length === 0) {
         document.getElementById("lastPostTitle").textContent = "Nenhum post publicado registrado ainda";
         document.getElementById("lastPostSub").textContent = "Aguardando publicação confirmada no X";
         document.getElementById("lastPostText").textContent = "";
+        metaBox.style.display = "none";
         mediaBox.style.display = "none";
         linkEl.style.display = "none";
         applyKindBadge(document.getElementById("lastPostBadge"), "Texto");
@@ -1538,13 +1610,33 @@
       const tweetId = (histMatch && histMatch.tweetId) || (obsMatch ? obsMatch[1] : "");
       const hasMedia = baseItem.kind === "Imagem" || baseItem.kind === "Vídeo" || (baseItem.imgs && baseItem.imgs > 0);
       const customUrl = (appState.mediaUrlOverride || (histMatch && histMatch.mediaUrl) || "").trim();
+      const postText = (histMatch && histMatch.texto) ? histMatch.texto : "";
+      const researchHour = extractResearchHourFromText(postText, baseItem.slotNum);
+      const postHour = (baseItem.dt || "").slice(11, 16);
 
       document.getElementById("lastPostTitle").textContent =
-        `${baseItem.slot} • ${baseItem.dt} BRT — ${histMatch && histMatch.tema ? histMatch.tema : topic}`;
+        `${baseItem.slot} • ${baseItem.dt} — ${histMatch && histMatch.tema ? histMatch.tema : topic}`;
       document.getElementById("lastPostSub").textContent =
         `Custos: IA ${fmtMoneyFromBrl(baseItem.gemBrl, 4)} | X ${fmtMoneyFromUsd(baseItem.xUsd > 0 ? baseItem.xUsd : (baseItem.xBrl / (baseItem.usdBrl || getFx())), 4)}`;
-      document.getElementById("lastPostText").textContent =
-        (histMatch && histMatch.texto) ? `“${histMatch.texto}”` : "";
+
+      const metaPills = [];
+      if (researchHour) {
+        metaPills.push(`<span class="meta-pill research">Dados coletados às ${researchHour}</span>`);
+      }
+      if (postHour) {
+        metaPills.push(`<span class="meta-pill">Publicado às ${postHour}</span>`);
+      }
+      if (schedItem && schedItem.time) {
+        metaPills.push(`<span class="meta-pill">Grade: ${schedItem.time}</span>`);
+      }
+      if (metaPills.length > 0) {
+        metaBox.innerHTML = metaPills.join("");
+        metaBox.style.display = "flex";
+      } else {
+        metaBox.style.display = "none";
+      }
+
+      document.getElementById("lastPostText").textContent = postText ? `“${postText}”` : "";
 
       renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId);
 
@@ -1561,7 +1653,7 @@
     }
 
     function renderSchedule() {
-      const nowSp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const nowSp = getSpNow();
       const todayStr = nowSp.toLocaleDateString("sv-SE");
       const isWeekend = nowSp.getDay() === 0 || nowSp.getDay() === 6;
       const nowMins = nowSp.getHours() * 60 + nowSp.getMinutes();
@@ -1624,9 +1716,9 @@
       const cdStr = hLeft > 0 ? `em ${hLeft}h ${String(mLeft).padStart(2, "0")}min` : `em ${mLeft}min`;
 
       document.getElementById("nextPostTitle").textContent =
-        `Slot ${nextItem.slot} • ${nextItem.time} BRT (${nextDayLabel}) — ${nextItem.topic}`;
+        `Slot ${nextItem.slot} • ${nextItem.time} (${nextDayLabel}) — ${nextItem.topic}`;
       document.getElementById("nextPostSub").textContent =
-        `Agora em BRT: ${nowSp.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} • Grade de ${isWeekend ? "Fim de Semana" : "Dia Útil"}`;
+        `Agora: ${nowSp.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} • Grade de ${isWeekend ? "Fim de Semana" : "Dia Útil"}`;
       document.getElementById("nextPostCountdown").textContent = cdStr;
       applyKindBadge(document.getElementById("nextPostBadge"), nextItem.kind);
 
@@ -1712,7 +1804,6 @@
       const fx = getFx();
       const xSpentUsd = appState.rows.reduce((a, b) => a + (b.xUsd > 0 ? b.xUsd : b.xBrl / (b.usdBrl || fx)), 0);
       const gSpentBrl = appState.rows.reduce((a, b) => a + b.gemBrl, 0);
-      const xSpentBrl = xSpentUsd * fx;
 
       const xCapUsd = num(document.getElementById("initXUsdInput").value, appState.xInitialUsd + appState.xTopupUsd);
       const xRemUsd = Math.max(0, xCapUsd - xSpentUsd);
@@ -1738,7 +1829,7 @@
       document.getElementById("balTotSub").textContent =
         `${appState.rows.length} rodadas (${pubCount} publicadas • ${blkCount} bloqueadas) • X ${fmtMoneyFromUsd(xSpentUsd, 2)}`;
 
-      const nowSp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const nowSp = getSpNow();
       const todayStr = nowSp.toLocaleDateString("sv-SE");
       const spentToday = appState.rows
         .filter(r => (r.dateOnly || normalizeDateStr(r.dt)) === todayStr)
@@ -1777,7 +1868,7 @@
     function renderPeriodDetail() {
       const fx = getFx();
       const rows = appState.rows;
-      const nowSp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      const nowSp = getSpNow();
       const todayStr = nowSp.toLocaleDateString("sv-SE");
       const monthStr = todayStr.slice(0, 7);
       const sevenAgoStr = new Date(nowSp.getTime() - 6 * 86400000).toLocaleDateString("sv-SE");
@@ -2023,6 +2114,7 @@
     renderAll();
     loadAllSheets(initialUrls);
     setInterval(renderSchedule, 30000);
+    setInterval(() => loadAllSheets(getConfiguredUrls()), 120000);
   </script>
 </body>
 </html>
