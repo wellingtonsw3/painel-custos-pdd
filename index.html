@@ -426,6 +426,20 @@
     .sched-time { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
     .sched-slot { color: var(--muted); font-size: 0.75rem; }
     .sched-topic { font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; }
+    .sched-meta-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .sched-mini-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+    .sched-mini-pill.pub { color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    .sched-mini-pill.res { color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
     .sched-st {
       font-size: 0.7rem;
       font-weight: 800;
@@ -1671,6 +1685,7 @@
       const pool = eligible.length ? eligible : appState.schedule;
 
       const postedToday = new Set();
+      const postedInfoToday = {};
       const erroredToday = new Set();
 
       appState.rows.forEach(r => {
@@ -1679,6 +1694,12 @@
         const stUp = String(r.status || "").toUpperCase();
         if (stUp.includes("PUBLICADO")) {
           postedToday.add(r.slotNum);
+          const pubH = (r.dt || "").slice(11, 16);
+          if (!postedInfoToday[r.slotNum]) {
+            postedInfoToday[r.slotNum] = { pubHour: pubH, researchHour: "" };
+          } else if (pubH && !postedInfoToday[r.slotNum].pubHour) {
+            postedInfoToday[r.slotNum].pubHour = pubH;
+          }
         } else if (stUp.includes("BLOQUEADO") || stUp.includes("ERRO") || stUp.includes("FALHA") || stUp.includes("KILL")) {
           erroredToday.add(r.slotNum);
         }
@@ -1687,6 +1708,14 @@
         const hDate = h.dateOnly || normalizeDateStr(h.dt);
         if (hDate === todayStr && h.slotNum && h.slotNum !== "00") {
           postedToday.add(h.slotNum);
+          const pubH = (h.dt || "").slice(11, 16);
+          const resH = extractResearchHourFromText(h.texto, h.slotNum);
+          if (!postedInfoToday[h.slotNum]) {
+            postedInfoToday[h.slotNum] = { pubHour: pubH, researchHour: resH };
+          } else {
+            if (pubH && !postedInfoToday[h.slotNum].pubHour) postedInfoToday[h.slotNum].pubHour = pubH;
+            if (resH && !postedInfoToday[h.slotNum].researchHour) postedInfoToday[h.slotNum].researchHour = resH;
+          }
         }
       });
       appState.errorRows.forEach(e => {
@@ -1761,12 +1790,26 @@
           itemCls = "sched-item is-missed";
         }
 
+        const pInfo = postedInfoToday[item.slot];
+        let metaHtml = "";
+        if (pInfo && (pInfo.pubHour || pInfo.researchHour)) {
+          const pills = [];
+          if (pInfo.pubHour) {
+            pills.push(`<span class="sched-mini-pill pub">Publicado às ${pInfo.pubHour}</span>`);
+          }
+          if (pInfo.researchHour) {
+            pills.push(`<span class="sched-mini-pill res">Pesquisa às ${pInfo.researchHour}</span>`);
+          }
+          metaHtml = `<div class="sched-meta-row">${pills.join("")}</div>`;
+        }
+
         return `
           <div class="${itemCls}">
             <div>
               <span class="sched-time">${item.time}</span>
               <span class="sched-slot">• Slot ${item.slot} (${item.kind})</span>
               <div class="sched-topic">${item.topic}</div>
+              ${metaHtml}
             </div>
             <span class="sched-st ${stCls}">${stLabel}</span>
           </div>
