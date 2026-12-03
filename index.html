@@ -705,6 +705,16 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .param-box.is-zeroed {
+      opacity: 0.62;
+    }
+    .sim-pub-note {
+      font-size: 0.72rem;
+      color: var(--purple);
+      font-weight: 700;
+      margin-top: 6px;
     }
     .param-top {
       display: flex;
@@ -830,7 +840,7 @@
         <div class="bal-sub" id="balXSub">Base R$ 57,58 • Gasto R$ 0,9232</div>
       </div>
       <div class="bal-card">
-        <div class="bal-label">Saldo Google AI (Conferido: R$ 200,00)</div>
+        <div class="bal-label" id="balGLabel">Saldo Google AI (Conferido: R$ 200,00)</div>
         <div class="bal-main" id="balGMain" style="color:var(--purple);">R$ 198,79</div>
         <div class="bal-sub" id="balGSub">Base R$ 200,00 • Gasto log IA R$ 1,2116</div>
       </div>
@@ -1003,8 +1013,14 @@
 
     <!-- Parâmetros & Projeções -->
     <section class="section-card">
-      <div class="section-title">Parâmetros & Projeções de Consumo</div>
-      <div class="section-sub">Ajuste a cadência diária e os saldos iniciais para simular autonomia</div>
+      <div class="section-head-row">
+        <div class="section-title" style="margin-bottom:0;">Parâmetros & Projeções de Consumo</div>
+        <div class="period-tabs" id="simPublisherTabs">
+          <button class="period-tab active" data-pub="buffer">Buffer Free (US$ 0 na X API)</button>
+          <button class="period-tab" data-pub="x_api">X API Direto</button>
+        </div>
+      </div>
+      <div class="section-sub" id="simProjSub">Simulação calibrada no modo Buffer Free (custo zero de X API; apenas consumo de Google AI)</div>
 
       <div class="params-grid">
         <div class="param-box">
@@ -1041,20 +1057,22 @@
           </div>
         </div>
 
-        <div class="param-box">
+        <div class="param-box" id="xPostCostBox">
           <div class="param-top"><span>Custo unitário X — Post Texto (US$)</span></div>
           <div class="money-input-wrap">
             <span class="money-prefix">US$</span>
             <input type="number" id="xPostCostInput" step="0.001" value="0.015" />
           </div>
+          <div class="sim-pub-note" id="xPostCostNote">Custo X zerado na simulação Buffer Free</div>
         </div>
 
-        <div class="param-box">
+        <div class="param-box" id="xMediaCostBox">
           <div class="param-top"><span>Custo unitário X — Post com Mídia (US$)</span></div>
           <div class="money-input-wrap">
             <span class="money-prefix">US$</span>
             <input type="number" id="xMediaCostInput" step="0.001" value="0.020" />
           </div>
+          <div class="sim-pub-note" id="xMediaCostNote">Custo X zerado na simulação Buffer Free</div>
         </div>
       </div>
 
@@ -1127,6 +1145,7 @@
       currency: "BRL",
       period: "post",
       statusFilter: "all",
+      simPublisher: "buffer",
       isLive: false,
       lastSyncTime: "",
       rows: BASE_ROWS,
@@ -1501,38 +1520,45 @@
     }
 
     function processCostMatrix(matrix) {
-      for (let r = 0; r < Math.min(18, matrix.length); r++) {
+      for (let r = 0; r < Math.min(20, matrix.length); r++) {
         for (let col = 0; col < matrix[r].length - 1; col++) {
           const k = normKey(matrix[r][col]);
           const val = (matrix[r][col + 1] || matrix[r][col + 2] || "").trim();
           if (!val) continue;
-          if (k === "x_api_saldo_inicial_usd" || k === "saldo_inicial_conciliado_usd") {
-            appState.xInitialUsd = num(val, 9.98);
-            document.getElementById("initXUsdInput").value = appState.xInitialUsd.toFixed(2);
+          if (k === "x_api_saldo_inicial_usd" || k === "saldo_inicial_conciliado_usd" || k === "saldo_inicial_conciliado") {
+            const parsedX = num(val, 0);
+            if (parsedX > 0) {
+              appState.xInitialUsd = parsedX;
+              document.getElementById("initXUsdInput").value = appState.xInitialUsd.toFixed(2);
+            }
           }
           if (k === "x_api_recargas_bonus_adicionais_usd") appState.xTopupUsd = num(val, 0);
-          if (k === "google_ai_saldo_inicial_brl" || k === "saldo_conferido_oficial_brl") {
-            appState.gInitialBrl = num(val, 200);
-            document.getElementById("initGemBrlInput").value = appState.gInitialBrl.toFixed(2);
+          if (k === "google_ai_saldo_inicial_brl" || k === "saldo_conferido_oficial_brl" || k === "saldo_conferido_oficial") {
+            const parsedG = num(val, 0);
+            if (parsedG > 0) {
+              appState.gInitialBrl = parsedG;
+              document.getElementById("initGemBrlInput").value = appState.gInitialBrl.toFixed(2);
+            }
           }
           if (k === "google_ai_recargas_adicionais_brl") appState.gTopupBrl = num(val, 0);
-          if (k === "kill_switch_teto_diario_brl") appState.dailyKillSwitchBrl = num(val, 15.0);
+          if (k === "kill_switch_teto_diario_brl" || k === "teto_diario_brl") appState.dailyKillSwitchBrl = num(val, 15.0);
           if (k === "alerta_saldo_baixo_dias_minimos") appState.alertDaysThreshold = Math.max(1, Math.round(num(val, 7)));
         }
       }
 
+      const LOG_COLS = 13; // Colunas A:M (ignora quadro lateral O:R)
       let hIdx = -1;
       for (let r = 0; r < matrix.length; r++) {
-        const nk = matrix[r].map(normKey);
+        const nk = matrix[r].slice(0, LOG_COLS).map(normKey);
         if (nk.includes("data_hora") && nk.includes("custo_total_brl")) { hIdx = r; break; }
       }
 
       const parsed = [];
       if (hIdx >= 0) {
-        const headers = matrix[hIdx].map(normKey);
+        const headers = matrix[hIdx].slice(0, LOG_COLS).map(normKey);
         for (let r = hIdx + 1; r < matrix.length; r++) {
-          const c = matrix[r];
-          if (!c || !c.some(x => String(x || "").trim() !== "")) continue;
+          const c = matrix[r] ? matrix[r].slice(0, LOG_COLS) : [];
+          if (!c.length || !c.some(x => String(x || "").trim() !== "")) continue;
           const obj = {};
           headers.forEach((h, i) => { obj[h] = c[i] || ""; });
           if (!obj.data_hora) continue;
@@ -1966,6 +1992,8 @@
       document.getElementById("balXSub").textContent =
         `Base ${fmtMoneyFromUsd(xCapUsd, 2)} • Gasto ${fmtMoneyFromUsd(xSpentUsd, 4)} (Câmbio R$ ${fx.toFixed(4).replace(".", ",")})`;
 
+      const balGLabelEl = document.getElementById("balGLabel");
+      if (balGLabelEl) balGLabelEl.textContent = `Saldo Google AI (Conferido: ${fmtBrl(gCapBrl, 2)})`;
       document.getElementById("balGMain").textContent = fmtMoneyFromBrl(gRemBrl, 2);
       document.getElementById("balGSub").textContent = `Base ${fmtBrl(gCapBrl, 2)} • Gasto log IA ${fmtMoneyFromBrl(gSpentBrl, 4)}`;
 
@@ -2178,6 +2206,7 @@
 
     function renderProjections() {
       const fx = getFx();
+      const isBufferMode = appState.simPublisher === "buffer";
       const postsPerDay = num(document.getElementById("postsPerDaySlider").value, 10);
       const imgRatio = num(document.getElementById("imgRatioSlider").value, 15) / 100;
       const xTextUsd = num(document.getElementById("xPostCostInput").value, 0.015);
@@ -2186,13 +2215,32 @@
       document.getElementById("postsPerDayLabel").textContent = `${postsPerDay} posts/dia`;
       document.getElementById("imgRatioLabel").textContent = `${Math.round(imgRatio * 100)}%`;
 
+      const simSub = document.getElementById("simProjSub");
+      const xPostBox = document.getElementById("xPostCostBox");
+      const xMediaBox = document.getElementById("xMediaCostBox");
+      const xPostNote = document.getElementById("xPostCostNote");
+      const xMediaNote = document.getElementById("xMediaCostNote");
+
+      if (simSub) {
+        simSub.textContent = isBufferMode
+          ? "Simulação no modo Buffer Free (US$ 0,00 na X API; apenas consumo de Google AI)"
+          : "Simulação no modo X API Direto (soma consumo de Google AI + tarifas unitárias da X API)";
+      }
+      if (xPostBox) xPostBox.classList.toggle("is-zeroed", isBufferMode);
+      if (xMediaBox) xMediaBox.classList.toggle("is-zeroed", isBufferMode);
+      if (xPostNote) xPostNote.style.display = isBufferMode ? "block" : "none";
+      if (xMediaNote) xMediaNote.style.display = isBufferMode ? "block" : "none";
+
       const published = appState.rows.filter(r => String(r.status).toUpperCase().includes("PUBLICADO"));
-      const avgGemUsdBase = published.length
-        ? published.reduce((a, b) => a + (b.gemBrl / (b.usdBrl || fx)), 0) / published.length
-        : 0.0045;
+      const textOnlyPub = published.filter(r => !r.imgs || r.imgs === 0);
+      const avgGemUsdBase = textOnlyPub.length
+        ? textOnlyPub.reduce((a, b) => a + (b.gemBrl / (b.usdBrl || fx)), 0) / textOnlyPub.length
+        : (published.length
+            ? published.reduce((a, b) => a + Math.max(0, (b.gemBrl / (b.usdBrl || fx)) - (b.imgs || 0) * 0.067), 0) / published.length
+            : 0.0045);
 
       const iaDayUsd = postsPerDay * (avgGemUsdBase + imgRatio * 0.067);
-      const xDayUsd = postsPerDay * ((1 - imgRatio) * xTextUsd + imgRatio * xMediaUsd);
+      const xDayUsd = isBufferMode ? 0 : postsPerDay * ((1 - imgRatio) * xTextUsd + imgRatio * xMediaUsd);
 
       const iaDayBrl = iaDayUsd * fx;
       const xDayBrl = xDayUsd * fx;
@@ -2206,8 +2254,11 @@
 
       mults.forEach(m => {
         document.getElementById(m.main).textContent = `${fmtMoneyFromBrl(totDayBrl * m.mult, 2)}${m.suffix}`;
+        const xLabel = isBufferMode
+          ? `${fmtMoneyFromUsd(0, 2)} (Buffer Free)`
+          : fmtMoneyFromUsd(xDayUsd * m.mult, 2);
         document.getElementById(m.split).textContent =
-          `IA: ${fmtMoneyFromBrl(iaDayBrl * m.mult, 2)} • X: ${fmtMoneyFromUsd(xDayUsd * m.mult, 2)}`;
+          `IA: ${fmtMoneyFromBrl(iaDayBrl * m.mult, 2)} • X: ${xLabel}`;
       });
     }
 
@@ -2239,6 +2290,15 @@
       btn.classList.add("active");
       appState.statusFilter = btn.dataset.filter;
       renderExecList();
+    });
+
+    document.getElementById("simPublisherTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".period-tab");
+      if (!btn || !btn.dataset.pub) return;
+      document.querySelectorAll("#simPublisherTabs .period-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      appState.simPublisher = btn.dataset.pub;
+      renderProjections();
     });
 
     ["fxInput", "postsPerDaySlider", "imgRatioSlider", "initGemBrlInput", "initXUsdInput", "xPostCostInput", "xMediaCostInput"]
