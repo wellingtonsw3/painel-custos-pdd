@@ -302,7 +302,8 @@
       border: 1px solid rgba(148, 163, 184, 0.25);
       background: #060b14;
     }
-    .last-post-media img {
+    .last-post-media img,
+    .last-post-media video {
       display: block;
       width: 100%;
       max-height: 440px;
@@ -389,6 +390,16 @@
       color: #34d399;
       white-space: nowrap;
     }
+    .posted-tag-pill.is-buffer {
+      background: var(--purple-bg);
+      border-color: rgba(167, 139, 250, 0.45);
+      color: #c4b5fd;
+    }
+    .posted-tag-pill.is-x {
+      background: var(--blue-bg);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--blue);
+    }
 
     .schedule-grid {
       display: grid;
@@ -413,6 +424,10 @@
     .sched-item.is-done {
       border-color: rgba(56, 189, 248, 0.35);
       background: rgba(56, 189, 248, 0.06);
+    }
+    .sched-item.is-done-buffer {
+      border-color: rgba(167, 139, 250, 0.42);
+      background: rgba(167, 139, 250, 0.08);
     }
     .sched-item.is-missed {
       border-color: rgba(148, 163, 184, 0.28);
@@ -458,6 +473,7 @@
     }
     .st-next { background: var(--green-bg); color: #34d399; }
     .st-done { background: var(--blue-bg); color: var(--blue); }
+    .st-done-buffer { background: var(--purple-bg); color: #c4b5fd; }
     .st-pend { background: rgba(250, 204, 21, 0.12); color: #facc15; }
     .st-missed { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
     .st-error { background: var(--rose-bg); color: var(--rose); }
@@ -862,7 +878,7 @@
       </div>
 
       <div class="section-title">Grade de Horários</div>
-      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília • Status: Agendado, Postado, Não postado, Erro ao gerar, Próximo</div>
+      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília • Status: Agendado, Postado Buffer, Postado X, Não postado, Erro ao gerar, Próximo</div>
       <div class="schedule-grid" id="scheduleGrid"></div>
     </section>
 
@@ -1338,9 +1354,38 @@
       const raw = String(texto || "");
       const mParen = raw.match(/\(\s*(\d{1,2}:\d{2})\s*\)/);
       if (mParen) return mParen[1];
-      const mAs = raw.match(/(?:às|as)\s+(\d{1,2}:\d{2})/i);
+      const mAs = raw.match(/\b(?:às|as)\s+(\d{1,2}:\d{2})\b/i);
       if (mAs) return mAs[1];
       return "";
+    }
+
+    function detectPublisher(desc, tweetId = "", xUsd = 0, xBrl = 0) {
+      const d = String(desc || "");
+      const tid = String(tweetId || "").trim();
+      if (/\bpub=BUFFER\b/i.test(d) || /\bbuffer_id=/i.test(d) || /^buffer:/i.test(tid)) {
+        return "BUFFER";
+      }
+      if (
+        /\bpub=X_API(?:_FALLBACK)?\b/i.test(d) ||
+        /\btweet_id=\d+/i.test(d) ||
+        /^\d+$/.test(tid) ||
+        num(xUsd, 0) > 0 ||
+        num(xBrl, 0) > 0
+      ) {
+        return "X_API";
+      }
+      return "";
+    }
+
+    function publisherPostLabel(publisher) {
+      if (publisher === "BUFFER") return "Postado Buffer";
+      if (publisher === "X_API") return "Postado X";
+      return "Postado";
+    }
+
+    function extractMediaUrlFromDesc(desc) {
+      const m = String(desc || "").match(/\bmedia_url=(https?:\/\/[^\s;]+)/i);
+      return m ? m[1].trim() : "";
     }
 
     function detectSheetType(matrix) {
@@ -1562,9 +1607,9 @@
       renderAll();
     }
 
-    function renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId) {
+    function renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId, publisher = "", obsMediaUrl = "") {
       const hasMedia = baseItem.kind === "Imagem" || baseItem.kind === "Vídeo" || (baseItem.imgs && baseItem.imgs > 0);
-      const customUrl = (appState.mediaUrlOverride || (histMatch && histMatch.mediaUrl) || "").trim();
+      const customUrl = (appState.mediaUrlOverride || obsMediaUrl || (histMatch && histMatch.mediaUrl) || "").trim();
 
       if (!hasMedia && !customUrl) {
         mediaBox.style.display = "none";
@@ -1577,24 +1622,38 @@
       const tweetRef = tweetId && /^\d+$/.test(tweetId)
         ? `<a class="tweet-link" href="https://x.com/PracaDoDinheiro/status/${tweetId}" target="_blank" rel="noopener noreferrer">Abrir post no X →</a>`
         : "";
+      const viaText = publisher === "BUFFER" ? "via Buffer" : "via X API";
 
       const fallbackCardHtml = `
         <div class="media-placeholder-card">
           <div class="media-placeholder-title">${safeLabel}</div>
-          <div>A mídia gerada pelo bot foi enviada diretamente via X API na publicação deste post.</div>
+          <div>A mídia gerada pelo bot foi enviada diretamente ${viaText} na publicação deste post.</div>
           ${tweetRef}
         </div>
       `;
 
       if (customUrl) {
-        mediaBox.innerHTML = `
-          <img src="${customUrl}" alt="${safeLabel}" />
-        `;
-        const imgEl = mediaBox.querySelector("img");
-        if (imgEl) {
-          imgEl.onerror = () => {
-            mediaBox.innerHTML = fallbackCardHtml;
-          };
+        const isVideoUrl = /\.mp4(?:\?|$)/i.test(customUrl);
+        if (isVideoUrl) {
+          mediaBox.innerHTML = `
+            <video src="${customUrl}" controls autoplay loop muted playsinline></video>
+          `;
+          const vidEl = mediaBox.querySelector("video");
+          if (vidEl) {
+            vidEl.onerror = () => {
+              mediaBox.innerHTML = fallbackCardHtml;
+            };
+          }
+        } else {
+          mediaBox.innerHTML = `
+            <img src="${customUrl}" alt="${safeLabel}" />
+          `;
+          const imgEl = mediaBox.querySelector("img");
+          if (imgEl) {
+            imgEl.onerror = () => {
+              mediaBox.innerHTML = fallbackCardHtml;
+            };
+          }
         }
       } else {
         mediaBox.innerHTML = fallbackCardHtml;
@@ -1607,6 +1666,7 @@
       const linkEl = document.getElementById("lastPostLink");
       const mediaBox = document.getElementById("lastPostMedia");
       const metaBox = document.getElementById("lastPostMeta");
+      const statusEl = document.getElementById("lastPostStatus");
 
       if (!latestPub && appState.historyRows.length === 0) {
         document.getElementById("lastPostTitle").textContent = "Nenhum post publicado registrado ainda";
@@ -1616,7 +1676,8 @@
         mediaBox.style.display = "none";
         linkEl.style.display = "none";
         applyKindBadge(document.getElementById("lastPostBadge"), "Texto");
-        document.getElementById("lastPostStatus").textContent = "Sem postagem";
+        statusEl.className = "posted-tag-pill";
+        statusEl.textContent = "Sem postagem";
         return;
       }
 
@@ -1629,6 +1690,7 @@
         status: "PUBLICADO",
         gemBrl: 0,
         xBrl: 0,
+        xUsd: 0,
         imgs: 0,
       };
 
@@ -1640,8 +1702,10 @@
 
       const obsMatch = String(baseItem.desc || "").match(/tweet_id=(\d+)/);
       const tweetId = (histMatch && histMatch.tweetId) || (obsMatch ? obsMatch[1] : "");
+      const obsMediaUrl = extractMediaUrlFromDesc(baseItem.desc);
+      const publisher = detectPublisher(baseItem.desc, tweetId, baseItem.xUsd, baseItem.xBrl);
       const hasMedia = baseItem.kind === "Imagem" || baseItem.kind === "Vídeo" || (baseItem.imgs && baseItem.imgs > 0);
-      const customUrl = (appState.mediaUrlOverride || (histMatch && histMatch.mediaUrl) || "").trim();
+      const customUrl = (appState.mediaUrlOverride || obsMediaUrl || (histMatch && histMatch.mediaUrl) || "").trim();
       const postText = (histMatch && histMatch.texto) ? histMatch.texto : "";
       const researchHour = extractResearchHourFromText(postText, baseItem.slotNum);
       const postHour = (baseItem.dt || "").slice(11, 16);
@@ -1670,7 +1734,7 @@
 
       document.getElementById("lastPostText").textContent = postText ? `“${postText}”` : "";
 
-      renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId);
+      renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId, publisher, obsMediaUrl);
 
       if (!hasMedia && !customUrl && tweetId && /^\d+$/.test(tweetId)) {
         linkEl.href = `https://x.com/PracaDoDinheiro/status/${tweetId}`;
@@ -1681,7 +1745,8 @@
       }
 
       applyKindBadge(document.getElementById("lastPostBadge"), baseItem.kind);
-      document.getElementById("lastPostStatus").textContent = "Postado";
+      statusEl.className = "posted-tag-pill" + (publisher === "BUFFER" ? " is-buffer" : (publisher === "X_API" ? " is-x" : ""));
+      statusEl.textContent = publisherPostLabel(publisher);
     }
 
     function renderSchedule() {
@@ -1706,11 +1771,13 @@
           const pubH = (r.dt || "").slice(11, 16);
           const modeMatch = String(r.desc || "").match(/modo=(MANUAL|AUTO)/i);
           const runMode = modeMatch ? (modeMatch[1].toUpperCase() === "MANUAL" ? "Manual" : "AUTO") : "";
+          const pubVia = detectPublisher(r.desc, "", r.xUsd, r.xBrl);
           if (!postedInfoToday[r.slotNum]) {
-            postedInfoToday[r.slotNum] = { pubHour: pubH, researchHour: "", runMode };
+            postedInfoToday[r.slotNum] = { pubHour: pubH, researchHour: "", runMode, publisher: pubVia };
           } else {
             if (pubH && !postedInfoToday[r.slotNum].pubHour) postedInfoToday[r.slotNum].pubHour = pubH;
             if (runMode && !postedInfoToday[r.slotNum].runMode) postedInfoToday[r.slotNum].runMode = runMode;
+            if (pubVia && !postedInfoToday[r.slotNum].publisher) postedInfoToday[r.slotNum].publisher = pubVia;
           }
         } else if (stUp.includes("BLOQUEADO") || stUp.includes("ERRO") || stUp.includes("FALHA") || stUp.includes("KILL")) {
           erroredToday.add(r.slotNum);
@@ -1722,11 +1789,13 @@
           postedToday.add(h.slotNum);
           const pubH = (h.dt || "").slice(11, 16);
           const resH = extractResearchHourFromText(h.texto, h.slotNum);
+          const pubVia = detectPublisher("", h.tweetId, 0, 0);
           if (!postedInfoToday[h.slotNum]) {
-            postedInfoToday[h.slotNum] = { pubHour: pubH, researchHour: resH, runMode: "" };
+            postedInfoToday[h.slotNum] = { pubHour: pubH, researchHour: resH, runMode: "", publisher: pubVia };
           } else {
             if (pubH && !postedInfoToday[h.slotNum].pubHour) postedInfoToday[h.slotNum].pubHour = pubH;
             if (resH && !postedInfoToday[h.slotNum].researchHour) postedInfoToday[h.slotNum].researchHour = resH;
+            if (pubVia && !postedInfoToday[h.slotNum].publisher) postedInfoToday[h.slotNum].publisher = pubVia;
           }
         }
       });
@@ -1773,12 +1842,13 @@
       applyKindBadge(document.getElementById("nextPostBadge"), nextItem.kind);
 
       document.getElementById("scheduleSub").textContent =
-        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} • Fuso America/Sao_Paulo • Status: Agendado, Postado, Não postado, Erro ao gerar, Próximo`;
+        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} • Fuso America/Sao_Paulo • Status: Agendado, Postado Buffer, Postado X, Não postado, Erro ao gerar, Próximo`;
 
       document.getElementById("scheduleGrid").innerHTML = pool.map(item => {
         const isNext = nextDayLabel === "Hoje" && nextItem && item.slot === nextItem.slot && item.time === nextItem.time;
         const [hh, mm] = item.time.split(":").map(Number);
         const sMins = hh * 60 + mm;
+        const pInfo = postedInfoToday[item.slot];
 
         let stLabel = "Agendado";
         let stCls = "st-pend";
@@ -1789,9 +1859,15 @@
           stCls = "st-next";
           itemCls = "sched-item is-next";
         } else if (postedToday.has(item.slot)) {
-          stLabel = "Postado";
-          stCls = "st-done";
-          itemCls = "sched-item is-done";
+          const pubType = pInfo ? pInfo.publisher : "";
+          stLabel = publisherPostLabel(pubType);
+          if (pubType === "BUFFER") {
+            stCls = "st-done-buffer";
+            itemCls = "sched-item is-done-buffer";
+          } else {
+            stCls = "st-done";
+            itemCls = "sched-item is-done";
+          }
         } else if (erroredToday.has(item.slot)) {
           stLabel = "Erro ao gerar";
           stCls = "st-error";
@@ -1802,7 +1878,6 @@
           itemCls = "sched-item is-missed";
         }
 
-        const pInfo = postedInfoToday[item.slot];
         let metaHtml = "";
         if (pInfo && (pInfo.pubHour || pInfo.researchHour || pInfo.runMode)) {
           const lines = [];
