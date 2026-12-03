@@ -878,7 +878,7 @@
       </div>
 
       <div class="section-title">Grade de Horários</div>
-      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília • Status: Agendado, Postado Buffer, Postado X, Não postado, Erro ao gerar, Próximo</div>
+      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília • Status: Agendado, Postado Buffer, Postado X-API, Não postado, Erro ao gerar, Próximo</div>
       <div class="schedule-grid" id="scheduleGrid"></div>
     </section>
 
@@ -1379,7 +1379,7 @@
 
     function publisherPostLabel(publisher) {
       if (publisher === "BUFFER") return "Postado Buffer";
-      if (publisher === "X_API") return "Postado X";
+      if (publisher === "X_API") return "Postado X-API";
       return "Postado";
     }
 
@@ -1842,7 +1842,7 @@
       applyKindBadge(document.getElementById("nextPostBadge"), nextItem.kind);
 
       document.getElementById("scheduleSub").textContent =
-        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} • Fuso America/Sao_Paulo • Status: Agendado, Postado Buffer, Postado X, Não postado, Erro ao gerar, Próximo`;
+        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} • Fuso America/Sao_Paulo • Status: Agendado, Postado Buffer, Postado X-API, Não postado, Erro ao gerar, Próximo`;
 
       document.getElementById("scheduleGrid").innerHTML = pool.map(item => {
         const isNext = nextDayLabel === "Hoje" && nextItem && item.slot === nextItem.slot && item.time === nextItem.time;
