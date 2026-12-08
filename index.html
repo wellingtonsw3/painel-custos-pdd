@@ -1104,7 +1104,7 @@
       "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=725097621&single=true&output=csv",
     ];
 
-    const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14"];
+    const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14", "15"];
 
     const DEFAULT_SCHEDULE = [
       { slot: "01", time: "07:30", topic: "Primeiras horas do dia (agenda, dólar, exterior)", kind: "Vídeo", weekend: false },
@@ -1121,6 +1121,7 @@
       { slot: "12", time: "19:30", topic: "Reflexão curta sobre risco, ciclo ou finanças", kind: "Texto", weekend: true },
       { slot: "13", time: "20:20", topic: "Meme #2 (Fechamento / Rotina do investidor PF)", kind: "Imagem", weekend: true },
       { slot: "14", time: "21:15", topic: "O que observar amanhã + pergunta aberta", kind: "Texto", weekend: true },
+      { slot: "15", time: "22:05", topic: "Meme #3 Reação (Assuntos do momento: Bitcoin, Ouro, Prata, Quântica, P=NP)", kind: "Vídeo", weekend: true },
     ];
 
     const BASE_ROWS = [
@@ -1350,6 +1351,7 @@
     }
 
     function inferKindBySlot(slotNum, imgs = 0) {
+      if (slotNum === "15") return "Vídeo";
       if (imgs > 0 || ["06", "13"].includes(slotNum)) return "Imagem";
       if (["01", "04", "10", "11"].includes(slotNum)) return "Vídeo";
       return "Texto";
@@ -1369,7 +1371,7 @@
     }
 
     function extractResearchHourFromText(texto, slotNum) {
-      if (["06", "13"].includes(slotNum)) return "";
+      if (["06", "13", "15"].includes(slotNum)) return "";
       const raw = String(texto || "");
       const mParen = raw.match(/\(\s*(\d{1,2}:\d{2})\s*\)/);
       if (mParen) return mParen[1];
@@ -1443,7 +1445,9 @@
         const tipo = obj.pauta || obj.tipo || obj.categoria || "Postagem";
         const tag = String(obj.tag_midia || "").toLowerCase();
         const usaMidia = ["SIM", "YES", "TRUE", "1"].includes(String(obj.usa_midia || obj.midia || "").toUpperCase());
-        const kind = !usaMidia ? "Texto" : (tag.includes("meme") || tipo.toUpperCase().includes("MEME") ? "Imagem" : "Vídeo");
+        const isVideoSlot = slot === "15" || tag.includes("video") || tag.includes("reacao") || tag.includes("abertura") || tag.includes("clima") || tag.includes("alerta");
+        const isImageSlot = !isVideoSlot && (tag.includes("meme") || tipo.toUpperCase().includes("MEME"));
+        const kind = !usaMidia ? "Texto" : (isImageSlot ? "Imagem" : "Vídeo");
         parsed.push({
           slot,
           time: time.padStart(5, "0"),
@@ -1644,7 +1648,7 @@
       }
 
       mediaBox.style.display = "block";
-      const safeLabel = baseItem.kind === "Vídeo" ? "Prévia de Mídia (Vídeo Loop)" : "Prévia de Mídia (Meme / Imagem)";
+      const safeLabel = baseItem.kind === "Vídeo" ? (baseItem.slotNum === "15" ? "Prévia de Mídia (Vídeo-Carrossel Editorial)" : "Prévia de Mídia (Vídeo Loop)") : "Prévia de Mídia (Meme / Imagem)";
       const tweetRef = tweetId && /^\d+$/.test(tweetId)
         ? `<a class="tweet-link" href="https://x.com/PracaDoDinheiro/status/${tweetId}" target="_blank" rel="noopener noreferrer">Abrir post no X →</a>`
         : "";
