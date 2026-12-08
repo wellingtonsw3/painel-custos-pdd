@@ -1104,7 +1104,7 @@
       "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=725097621&single=true&output=csv",
     ];
 
-    const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14", "15"];
+    const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14", "15", "16"];
 
     const DEFAULT_SCHEDULE = [
       { slot: "01", time: "07:30", topic: "Primeiras horas do dia (agenda, dólar, exterior)", kind: "Vídeo", weekend: false },
@@ -1122,6 +1122,7 @@
       { slot: "13", time: "20:20", topic: "Meme #2 (Fechamento / Rotina do investidor PF)", kind: "Imagem", weekend: true },
       { slot: "14", time: "21:15", topic: "O que observar amanhã + pergunta aberta", kind: "Texto", weekend: true },
       { slot: "15", time: "22:05", topic: "Meme #3 Reação (Assuntos do momento: Bitcoin, Ouro, Prata, Quântica, P=NP)", kind: "Vídeo", weekend: true },
+      { slot: "16", time: "22:45", topic: "Debochado do dia (assunto em alta, irônico e direto)", kind: "Texto", weekend: true },
     ];
 
     const BASE_ROWS = [
@@ -1351,6 +1352,7 @@
     }
 
     function inferKindBySlot(slotNum, imgs = 0) {
+      if (slotNum === "16") return "Texto";
       if (slotNum === "15") return "Vídeo";
       if (imgs > 0 || ["06", "13"].includes(slotNum)) return "Imagem";
       if (["01", "04", "10", "11"].includes(slotNum)) return "Vídeo";
@@ -1371,7 +1373,7 @@
     }
 
     function extractResearchHourFromText(texto, slotNum) {
-      if (["06", "13", "15"].includes(slotNum)) return "";
+      if (["06", "13", "15", "16"].includes(slotNum)) return "";
       const raw = String(texto || "");
       const mParen = raw.match(/\(\s*(\d{1,2}:\d{2})\s*\)/);
       if (mParen) return mParen[1];
