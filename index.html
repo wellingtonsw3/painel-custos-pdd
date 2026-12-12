@@ -829,6 +829,7 @@
       <div class="connect-actions">
         <button class="btn-primary" onclick="applyCsvUrl()">Conectar & Atualizar</button>
         <button class="btn-ghost" onclick="refreshConnectedSheets()">↻ Recarregar Agora</button>
+        <button class="btn-ghost" onclick="resetDefaultSheetUrls()">Restaurar Links Padrão</button>
       </div>
     </div>
 
@@ -1152,6 +1153,7 @@
       lastSyncTime: "",
       rows: BASE_ROWS,
       errorRows: [],
+      errorSheetLoaded: false,
       historyRows: [],
       schedule: DEFAULT_SCHEDULE,
       xInitialUsd: 9.98,
@@ -1267,32 +1269,37 @@
       document.getElementById("connectPanel").classList.toggle("open");
     }
 
+    function normalizeSheetExportUrl(url) {
+      const clean = String(url || "").trim();
+      if (!clean) return "";
+      if (/output=tsv\b/i.test(clean)) {
+        return clean.replace(/output=tsv\b/i, "output=csv");
+      }
+      return clean;
+    }
+
     function getConfiguredUrls() {
-      const inputs = [
-        document.getElementById("csvUrlInput").value.trim(),
-        document.getElementById("gradeUrlInput").value.trim(),
-        document.getElementById("errUrlInput").value.trim(),
-        document.getElementById("histUrlInput").value.trim(),
-      ].filter(Boolean);
+      const inputIds = ["csvUrlInput", "gradeUrlInput", "errUrlInput", "histUrlInput"];
+      const storageKeys = ["pdd_sheet_csv", "pdd_grade_csv", "pdd_err_csv", "pdd_hist_csv"];
 
-      if (inputs.length > 0) return inputs;
-
-      const stored = [
-        localStorage.getItem("pdd_sheet_csv"),
-        localStorage.getItem("pdd_grade_csv"),
-        localStorage.getItem("pdd_err_csv"),
-        localStorage.getItem("pdd_hist_csv"),
-      ].map(v => (v || "").trim()).filter(Boolean);
-
-      return stored.length > 0 ? stored : DEFAULT_SHEET_URLS;
+      return DEFAULT_SHEET_URLS.map((defUrl, idx) => {
+        const el = document.getElementById(inputIds[idx]);
+        const fromInput = el ? el.value.trim() : "";
+        const fromStorage = (localStorage.getItem(storageKeys[idx]) || "").trim();
+        return normalizeSheetExportUrl(fromInput || fromStorage || defUrl);
+      }).filter(Boolean);
     }
 
     function applyCsvUrl() {
-      const u1 = document.getElementById("csvUrlInput").value.trim();
-      const u2 = document.getElementById("gradeUrlInput").value.trim();
-      const u3 = document.getElementById("errUrlInput").value.trim();
-      const u4 = document.getElementById("histUrlInput").value.trim();
+      const u1 = normalizeSheetExportUrl(document.getElementById("csvUrlInput").value);
+      const u2 = normalizeSheetExportUrl(document.getElementById("gradeUrlInput").value);
+      const u3 = normalizeSheetExportUrl(document.getElementById("errUrlInput").value);
+      const u4 = normalizeSheetExportUrl(document.getElementById("histUrlInput").value);
       const u5 = document.getElementById("mediaUrlInput").value.trim();
+      document.getElementById("csvUrlInput").value = u1 || DEFAULT_SHEET_URLS[0];
+      document.getElementById("gradeUrlInput").value = u2 || DEFAULT_SHEET_URLS[1];
+      document.getElementById("errUrlInput").value = u3 || DEFAULT_SHEET_URLS[2];
+      document.getElementById("histUrlInput").value = u4 || DEFAULT_SHEET_URLS[3];
       localStorage.setItem("pdd_sheet_csv", u1);
       localStorage.setItem("pdd_grade_csv", u2);
       localStorage.setItem("pdd_err_csv", u3);
@@ -1300,6 +1307,16 @@
       localStorage.setItem("pdd_media_url", u5);
       appState.mediaUrlOverride = u5;
       loadAllSheets(getConfiguredUrls());
+      document.getElementById("connectPanel").classList.remove("open");
+    }
+
+    function resetDefaultSheetUrls() {
+      ["pdd_sheet_csv", "pdd_grade_csv", "pdd_err_csv", "pdd_hist_csv"].forEach(k => localStorage.removeItem(k));
+      document.getElementById("csvUrlInput").value = DEFAULT_SHEET_URLS[0];
+      document.getElementById("gradeUrlInput").value = DEFAULT_SHEET_URLS[1];
+      document.getElementById("errUrlInput").value = DEFAULT_SHEET_URLS[2];
+      document.getElementById("histUrlInput").value = DEFAULT_SHEET_URLS[3];
+      loadAllSheets(DEFAULT_SHEET_URLS);
       document.getElementById("connectPanel").classList.remove("open");
     }
 
@@ -1330,13 +1347,19 @@
     }
 
     function parseCsv(text) {
+      const cleanText = String(text || "").replace(/^\uFEFF/, "");
+      const firstLine = (cleanText.split(/\r?\n/, 1)[0] || "");
+      const tabCount = (firstLine.match(/\t/g) || []).length;
+      const commaCount = (firstLine.match(/,/g) || []).length;
+      const delim = tabCount > commaCount ? "\t" : ",";
+
       const rows = [];
       let cur = "", row = [], q = false;
-      for (let i = 0; i < text.length; i++) {
-        const c = text[i], n = text[i + 1];
+      for (let i = 0; i < cleanText.length; i++) {
+        const c = cleanText[i], n = cleanText[i + 1];
         if (c === '"' && q && n === '"') { cur += '"'; i++; }
         else if (c === '"') { q = !q; }
-        else if (c === "," && !q) { row.push(cur); cur = ""; }
+        else if (c === delim && !q) { row.push(cur); cur = ""; }
         else if ((c === "\n" || c === "\r") && !q) {
           if (c === "\r" && n === "\n") i++;
           row.push(cur); rows.push(row); row = []; cur = "";
@@ -1464,7 +1487,11 @@
     }
 
     function processErrorMatrix(matrix) {
-      if (matrix.length < 2) return;
+      appState.errorSheetLoaded = true;
+      if (matrix.length < 2) {
+        appState.errorRows = [];
+        return;
+      }
       const headers = matrix[0].map(normKey);
       const parsed = [];
       for (let r = 1; r < matrix.length; r++) {
@@ -1605,6 +1632,7 @@
 
     async function loadAllSheets(urls) {
       let anyLive = false;
+      appState.errorSheetLoaded = false;
       await Promise.all((urls || []).map(async (url) => {
         if (!url) return;
         try {
@@ -2181,25 +2209,48 @@
 
     function renderErrorTable() {
       const tbody = document.getElementById("errorLogBody");
-      let items = appState.errorRows;
-      if (!items.length) {
-        items = appState.rows
-          .filter(r => !String(r.status).toUpperCase().includes("PUBLICADO") && !String(r.status).toUpperCase().includes("DRY_RUN"))
-          .map(r => ({
+      const subEl = document.getElementById("errorLogSub");
+
+      const merged = [];
+      const seenKeys = new Set();
+
+      (appState.errorRows || []).forEach(e => {
+        const dedupKey = `${(e.dt || "").slice(0, 16)}|${e.slotNum || e.slot}|${String(e.etapa || "").toUpperCase()}`;
+        seenKeys.add(dedupKey);
+        merged.push(e);
+      });
+
+      appState.rows
+        .filter(r => !String(r.status).toUpperCase().includes("PUBLICADO") && !String(r.status).toUpperCase().includes("DRY_RUN"))
+        .forEach(r => {
+          const dedupKey = `${(r.dt || "").slice(0, 16)}|${r.slotNum || r.slot}|${String(r.status || "").toUpperCase()}`;
+          if (seenKeys.has(dedupKey)) return;
+          seenKeys.add(dedupKey);
+          merged.push({
             dt: r.dt,
+            sortKey: r.sortKey || sortableDtKey(r.dt),
             slot: r.slot,
+            slotNum: r.slotNum,
             etapa: r.status,
             motivo: r.desc.split(";")[0] || r.status,
             detalhe: r.desc,
-          }));
+          });
+        });
+
+      merged.sort((a, b) => (b.sortKey || sortableDtKey(b.dt)).localeCompare(a.sortKey || sortableDtKey(a.dt)));
+
+      if (subEl) {
+        subEl.textContent = appState.errorSheetLoaded
+          ? `Aba Log_Erros conectada (${appState.errorRows.length} registro(s)) + eventos de bloqueio/erro do Controle_Custos`
+          : "Exibindo apenas fallback de Controle_Custos (clique em Conectar Planilha -> Restaurar Links Padrão ou confirme a publicação CSV de Log_Erros)";
       }
 
-      if (!items.length) {
+      if (!merged.length) {
         tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Nenhum bloqueio ou erro registrado.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = items.slice(0, 15).map(e => `
+      tbody.innerHTML = merged.slice(0, 20).map(e => `
         <tr>
           <td>${e.dt}</td>
           <td><strong>${e.slot}</strong></td>
