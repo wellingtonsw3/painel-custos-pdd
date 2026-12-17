@@ -1105,7 +1105,7 @@
       "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=725097621&single=true&output=csv",
     ];
 
-    const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14", "15", "16"];
+    const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14", "15", "16", "17"];
 
     const DEFAULT_SCHEDULE = [
       { slot: "01", time: "07:30", topic: "Primeiras horas do dia (agenda, dólar, exterior)", kind: "Vídeo", weekend: false },
@@ -1117,6 +1117,7 @@
       { slot: "07", time: "13:15", topic: "Giro do almoço (3 bullets diretos do que mexe o mercado)", kind: "Texto", weekend: false },
       { slot: "08", time: "14:30", topic: "Destaque corporativo, dividendos ou Wall Street", kind: "Texto", weekend: false },
       { slot: "09", time: "15:45", topic: "Política & Bolso (Brasília, trabalho, impostos e exterior)", kind: "Texto", weekend: true },
+      { slot: "17", time: "16:30", topic: "Terminal Direto (assunto à flor da pele + fonte)", kind: "Texto", weekend: true },
       { slot: "10", time: "17:15", topic: "Radar de reta final (maiores altas e baixas da B3)", kind: "Vídeo", weekend: false },
       { slot: "11", time: "18:30", topic: "Fechamento expresso (Ibovespa, Dólar e driver do dia)", kind: "Vídeo", weekend: false },
       { slot: "12", time: "19:30", topic: "Reflexão curta sobre risco, ciclo ou finanças", kind: "Texto", weekend: true },
@@ -1375,7 +1376,7 @@
     }
 
     function inferKindBySlot(slotNum, imgs = 0) {
-      if (slotNum === "09" || slotNum === "16") return "Texto";
+      if (slotNum === "09" || slotNum === "16" || slotNum === "17") return "Texto";
       if (slotNum === "15") return "Vídeo";
       if (imgs > 0 || ["06", "13"].includes(slotNum)) return "Imagem";
       if (["01", "04", "10", "11"].includes(slotNum)) return "Vídeo";
@@ -1396,7 +1397,7 @@
     }
 
     function extractResearchHourFromText(texto, slotNum) {
-      if (["06", "13", "15", "16"].includes(slotNum)) return "";
+      if (["06", "13", "15", "16", "17"].includes(slotNum)) return "";
       const raw = String(texto || "");
       const mParen = raw.match(/\(\s*(\d{1,2}:\d{2})\s*\)/);
       if (mParen) return mParen[1];
@@ -1472,7 +1473,7 @@
         const usaMidia = ["SIM", "YES", "TRUE", "1"].includes(String(obj.usa_midia || obj.midia || "").toUpperCase());
         const isVideoSlot = slot === "15" || tag.includes("video") || tag.includes("reacao") || tag.includes("abertura") || tag.includes("clima") || tag.includes("alerta");
         const isImageSlot = !isVideoSlot && (tag.includes("meme") || tipo.toUpperCase().includes("MEME"));
-        const kind = (!usaMidia || slot === "09" || slot === "16") ? "Texto" : (isImageSlot ? "Imagem" : "Vídeo");
+        const kind = (!usaMidia || slot === "09" || slot === "16" || slot === "17") ? "Texto" : (isImageSlot ? "Imagem" : "Vídeo");
         parsed.push({
           slot,
           time: time.padStart(5, "0"),
