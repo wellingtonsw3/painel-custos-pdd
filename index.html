@@ -1117,7 +1117,6 @@
       { slot: "07", time: "13:15", topic: "Giro do almoço (3 bullets diretos do que mexe o mercado)", kind: "Texto", weekend: false },
       { slot: "08", time: "14:30", topic: "Destaque corporativo, dividendos ou Wall Street", kind: "Texto", weekend: false },
       { slot: "09", time: "15:45", topic: "Política & Bolso (Brasília, trabalho, impostos e exterior)", kind: "Texto", weekend: true },
-      { slot: "17", time: "16:30", topic: "Terminal Direto (assunto à flor da pele + fonte)", kind: "Texto", weekend: true },
       { slot: "10", time: "17:15", topic: "Radar de reta final (maiores altas e baixas da B3)", kind: "Vídeo", weekend: false },
       { slot: "11", time: "18:30", topic: "Fechamento expresso (Ibovespa, Dólar e driver do dia)", kind: "Vídeo", weekend: false },
       { slot: "12", time: "19:30", topic: "Reflexão curta sobre risco, ciclo ou finanças", kind: "Texto", weekend: true },
@@ -1125,6 +1124,7 @@
       { slot: "14", time: "21:15", topic: "O que observar amanhã + pergunta aberta", kind: "Texto", weekend: true },
       { slot: "15", time: "22:05", topic: "Meme #3 Reação (Assuntos do momento: Bitcoin, Ouro, Prata, Quântica, P=NP)", kind: "Vídeo", weekend: true },
       { slot: "16", time: "22:45", topic: "Debochado do dia (assunto em alta, irônico e direto)", kind: "Texto", weekend: true },
+      { slot: "17", time: "23:20", topic: "Terminal Direto (assunto à flor da pele + fonte)", kind: "Texto", weekend: true },
     ];
 
     const BASE_ROWS = [
@@ -1466,8 +1466,10 @@
         const ativo = String(obj.ativo || obj.status || "SIM").toUpperCase();
         if (["NAO", "NÃO", "NO", "FALSE", "0", "INATIVO", "OFF"].includes(ativo)) continue;
         const slot = normalizeSlotId(obj.slot_id || obj.id || obj.slot);
-        const time = String(obj.horario || obj.hora || "").trim();
-        if (slot === "00" || !/^\d{1,2}:\d{2}$/.test(time)) continue;
+        const rawTime = String(obj.horario || obj.hora || "").trim();
+        const timeMatch = rawTime.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+        if (slot === "00" || !timeMatch) continue;
+        const time = `${timeMatch[1].padStart(2, "0")}:${timeMatch[2]}`;
         const tipo = obj.pauta || obj.tipo || obj.categoria || "Postagem";
         const tag = String(obj.tag_midia || "").toLowerCase();
         const usaMidia = ["SIM", "YES", "TRUE", "1"].includes(String(obj.usa_midia || obj.midia || "").toUpperCase());
@@ -1483,6 +1485,7 @@
         });
       }
       if (parsed.length > 0) {
+        parsed.sort((a, b) => a.time.localeCompare(b.time) || a.slot.localeCompare(b.slot));
         appState.schedule = parsed;
       }
     }
