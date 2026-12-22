@@ -1344,7 +1344,7 @@
       { slot: "03", time: "09:45", topic: "Dado macro das 9h ou manchete pré-pregão", kind: "Texto", weekend: false },
       { slot: "04", time: "10:30", topic: "Abertura da B3 (Ibovespa, câmbio, humor inicial)", kind: "Vídeo", weekend: false },
       { slot: "05", time: "11:30", topic: "Pergunta direta ou ponto de vista sobre o tema do dia", kind: "Texto", weekend: true },
-      { slot: "06", time: "12:20", topic: "Ironia do Dia (card tipográfico + assunto quente da manhã)", kind: "Imagem", weekend: true },
+      { slot: "06", time: "12:20", topic: "Capa Editorial do Dia (foto real da notícia + destaque da manhã)", kind: "Imagem", weekend: true },
       { slot: "07", time: "13:15", topic: "Giro do almoço (3 bullets diretos do que mexe o mercado)", kind: "Texto", weekend: false },
       { slot: "08", time: "14:30", topic: "Destaque corporativo, dividendos ou Wall Street", kind: "Texto", weekend: false },
       { slot: "09", time: "15:45", topic: "Política & Bolso (Brasília, trabalho, impostos e exterior)", kind: "Texto", weekend: true },
@@ -1762,6 +1762,8 @@
           chips.push(`<a class="obs-chip chip-link" href="https://x.com/PracaDoDinheiro/status/${escapeHtml(tid)}" target="_blank" rel="noopener noreferrer">Post X ↗</a>`);
         } else if (/^buffer_id=/i.test(part) || /^slot_\d+:/i.test(part) || /^voice_fix_/i.test(part)) {
           // Metadados internos verbosos omitidos dos chips (tokens já aparecem na coluna dedicada)
+        } else if (/^estilo:capa_editorial_zero_cost$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-cop">Capa R$ 0</span>');
         } else if (/^estilo:card_ironia_zero_cost$/i.test(part)) {
           chips.push('<span class="obs-chip chip-cop">Card R$ 0</span>');
         } else if (/^estilo:tirinha_hq_3q$/i.test(part)) {
@@ -1832,7 +1834,7 @@
         let kind = "Texto";
         if (TEXT_ONLY_SLOTS.includes(slot) || !usaMidia) {
           kind = "Texto";
-        } else if (IMAGE_SLOTS.includes(slot) || tag.includes("meme") || tag.includes("card_ironia") || tag.includes("tirinha") || tipo.toUpperCase().includes("MEME") || tipo.toUpperCase().includes("TIRINHA")) {
+        } else if (IMAGE_SLOTS.includes(slot) || tag.includes("meme") || tag.includes("capa_editorial") || tag.includes("card_ironia") || tag.includes("tirinha") || tipo.toUpperCase().includes("MEME") || tipo.toUpperCase().includes("TIRINHA") || tipo.toUpperCase().includes("CAPA EDITORIAL")) {
           kind = "Imagem";
         } else if (VIDEO_SLOTS.includes(slot) || tag.includes("video") || tag.includes("reacao") || tag.includes("abertura") || tag.includes("clima") || tag.includes("alerta")) {
           kind = "Vídeo";
@@ -2073,7 +2075,7 @@
       const safeLabel = kind === "Vídeo"
         ? (slotNum === "15" ? "Prévia de Mídia (Vídeo-Carrossel Editorial)" : "Prévia de Mídia (Vídeo Loop)")
         : (slotNum === "06"
-            ? "Prévia de Mídia (Card Tipográfico • Ironia do Dia)"
+            ? "Prévia de Mídia (Capa Editorial • Foto Real)"
             : (slotNum === "13" ? "Prévia de Mídia (Tirinha Editorial • 3 Quadros)" : "Prévia de Mídia (Imagem)"));
       const safeTid = /^\d+$/.test(String(tweetId || "").trim()) ? String(tweetId).trim() : "";
       const tweetRef = safeTid
