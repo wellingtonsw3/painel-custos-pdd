@@ -1240,11 +1240,11 @@
 
         <div class="param-box">
           <div class="param-top">
-            <span>Posts com Imagem IA (Memes)</span>
-            <span class="slider-val-blue" id="imgRatioLabel">13%</span>
+            <span>Posts com Imagem IA (Tirinha 3Q)</span>
+            <span class="slider-val-blue" id="imgRatioLabel">7%</span>
           </div>
-          <input type="range" id="imgRatioSlider" min="0" max="100" step="1" value="13" />
-          <div class="range-scale"><span>0% (Só texto)</span><span>13% (2 memes/dia)</span><span>50%</span><span>100%</span></div>
+          <input type="range" id="imgRatioSlider" min="0" max="100" step="1" value="7" />
+          <div class="range-scale"><span>0% (Só texto)</span><span>7% (1 tirinha/dia)</span><span>50%</span><span>100%</span></div>
         </div>
 
         <div class="param-box">
@@ -1344,14 +1344,14 @@
       { slot: "03", time: "09:45", topic: "Dado macro das 9h ou manchete pré-pregão", kind: "Texto", weekend: false },
       { slot: "04", time: "10:30", topic: "Abertura da B3 (Ibovespa, câmbio, humor inicial)", kind: "Vídeo", weekend: false },
       { slot: "05", time: "11:30", topic: "Pergunta direta ou ponto de vista sobre o tema do dia", kind: "Texto", weekend: true },
-      { slot: "06", time: "12:20", topic: "Trending Topics + Meme (assuntos em alta e humor de mercado)", kind: "Imagem", weekend: true },
+      { slot: "06", time: "12:20", topic: "Ironia do Dia (card tipográfico + assunto quente da manhã)", kind: "Imagem", weekend: true },
       { slot: "07", time: "13:15", topic: "Giro do almoço (3 bullets diretos do que mexe o mercado)", kind: "Texto", weekend: false },
       { slot: "08", time: "14:30", topic: "Destaque corporativo, dividendos ou Wall Street", kind: "Texto", weekend: false },
       { slot: "09", time: "15:45", topic: "Política & Bolso (Brasília, trabalho, impostos e exterior)", kind: "Texto", weekend: true },
       { slot: "10", time: "17:15", topic: "Radar de reta final (maiores altas e baixas da B3)", kind: "Vídeo", weekend: false },
       { slot: "11", time: "18:30", topic: "Fechamento expresso (Ibovespa, Dólar e driver do dia)", kind: "Vídeo", weekend: false },
       { slot: "12", time: "19:30", topic: "Reflexão curta sobre risco, ciclo ou finanças", kind: "Texto", weekend: true },
-      { slot: "13", time: "20:20", topic: "Meme Clássico PF (rotina do investidor, 4 estilos)", kind: "Imagem", weekend: true },
+      { slot: "13", time: "20:20", topic: "Tirinha Editorial (3 quadros • humor ácido do investidor e mercado)", kind: "Imagem", weekend: true },
       { slot: "14", time: "21:15", topic: "O que observar amanhã + pergunta aberta", kind: "Texto", weekend: true },
       { slot: "15", time: "22:05", topic: "Vídeo-Carrossel Editorial (3 slides • assuntos quentes de mercado e economia)", kind: "Vídeo", weekend: true },
       { slot: "16", time: "22:45", topic: "Debochado do dia (assunto em alta, irônico e direto)", kind: "Texto", weekend: true },
@@ -1762,6 +1762,10 @@
           chips.push(`<a class="obs-chip chip-link" href="https://x.com/PracaDoDinheiro/status/${escapeHtml(tid)}" target="_blank" rel="noopener noreferrer">Post X ↗</a>`);
         } else if (/^buffer_id=/i.test(part) || /^slot_\d+:/i.test(part) || /^voice_fix_/i.test(part)) {
           // Metadados internos verbosos omitidos dos chips (tokens já aparecem na coluna dedicada)
+        } else if (/^estilo:card_ironia_zero_cost$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-cop">Card R$ 0</span>');
+        } else if (/^estilo:tirinha_hq_3q$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-buf">Tirinha 3Q</span>');
         } else if (/^estilo:(.+)$/i.test(part)) {
           const st = part.slice(7).replace(/_/g, " ");
           chips.push(`<span class="obs-chip">Estilo: ${escapeHtml(st)}</span>`);
@@ -1828,7 +1832,7 @@
         let kind = "Texto";
         if (TEXT_ONLY_SLOTS.includes(slot) || !usaMidia) {
           kind = "Texto";
-        } else if (IMAGE_SLOTS.includes(slot) || tag.includes("meme") || tipo.toUpperCase().includes("MEME")) {
+        } else if (IMAGE_SLOTS.includes(slot) || tag.includes("meme") || tag.includes("card_ironia") || tag.includes("tirinha") || tipo.toUpperCase().includes("MEME") || tipo.toUpperCase().includes("TIRINHA")) {
           kind = "Imagem";
         } else if (VIDEO_SLOTS.includes(slot) || tag.includes("video") || tag.includes("reacao") || tag.includes("abertura") || tag.includes("clima") || tag.includes("alerta")) {
           kind = "Vídeo";
@@ -2068,7 +2072,9 @@
       mediaBox.style.display = "block";
       const safeLabel = kind === "Vídeo"
         ? (slotNum === "15" ? "Prévia de Mídia (Vídeo-Carrossel Editorial)" : "Prévia de Mídia (Vídeo Loop)")
-        : "Prévia de Mídia (Meme / Imagem)";
+        : (slotNum === "06"
+            ? "Prévia de Mídia (Card Tipográfico • Ironia do Dia)"
+            : (slotNum === "13" ? "Prévia de Mídia (Tirinha Editorial • 3 Quadros)" : "Prévia de Mídia (Imagem)"));
       const safeTid = /^\d+$/.test(String(tweetId || "").trim()) ? String(tweetId).trim() : "";
       const tweetRef = safeTid
         ? `<a class="tweet-link" href="https://x.com/PracaDoDinheiro/status/${escapeHtml(safeTid)}" target="_blank" rel="noopener noreferrer">Abrir post no X →</a>`
@@ -2838,7 +2844,7 @@
       const fx = getFx();
       const isBufferMode = appState.simPublisher === "buffer";
       const postsPerDay = num(document.getElementById("postsPerDaySlider").value, 15);
-      const imgRatio = num(document.getElementById("imgRatioSlider").value, 13) / 100;
+      const imgRatio = num(document.getElementById("imgRatioSlider").value, 7) / 100;
       const xTextUsd = num(document.getElementById("xPostCostInput").value, 0.015);
       const xMediaUsd = num(document.getElementById("xMediaCostInput").value, 0.020);
 
