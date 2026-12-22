@@ -1226,25 +1226,25 @@
           <button class="period-tab" data-pub="x_api">X API Direto</button>
         </div>
       </div>
-      <div class="section-sub" id="simProjSub">Simulação calibrada para a grade de 17 slots (média ~15 posts/dia na semana) no modo Buffer Free</div>
+      <div class="section-sub" id="simProjSub">Simulação calibrada para a grade de 18 slots (18 dias úteis / 11 FDS = 16 posts/dia) no modo Buffer Free</div>
 
       <div class="params-grid">
         <div class="param-box">
           <div class="param-top">
             <span>Postagens por dia</span>
-            <span class="slider-val-green" id="postsPerDayLabel">15 posts/dia</span>
+            <span class="slider-val-green" id="postsPerDayLabel">16 posts/dia</span>
           </div>
-          <input type="range" id="postsPerDaySlider" min="1" max="20" value="15" />
-          <div class="range-scale"><span>1/dia</span><span>10/dia</span><span>15/dia (Grade atual)</span><span>20/dia</span></div>
+          <input type="range" id="postsPerDaySlider" min="1" max="22" value="16" />
+          <div class="range-scale"><span>1/dia</span><span>11/dia (FDS)</span><span>16/dia (Média)</span><span>22/dia</span></div>
         </div>
 
         <div class="param-box">
           <div class="param-top">
             <span>Posts com Imagem IA (Tirinha 3Q)</span>
-            <span class="slider-val-blue" id="imgRatioLabel">7%</span>
+            <span class="slider-val-blue" id="imgRatioLabel">6%</span>
           </div>
-          <input type="range" id="imgRatioSlider" min="0" max="100" step="1" value="7" />
-          <div class="range-scale"><span>0% (Só texto)</span><span>7% (1 tirinha/dia)</span><span>50%</span><span>100%</span></div>
+          <input type="range" id="imgRatioSlider" min="0" max="100" step="1" value="6" />
+          <div class="range-scale"><span>0% (Só texto)</span><span>6% (1 tirinha/dia)</span><span>50%</span><span>100%</span></div>
         </div>
 
         <div class="param-box">
@@ -1331,31 +1331,28 @@
       "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=725097621&single=true&output=csv",
     ];
 
-    const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14", "15", "16", "17"];
-    const IMAGE_SLOTS = ["06", "13"];
-    const VIDEO_SLOTS = ["01", "04", "10", "11", "15"];
-    const TEXT_ONLY_SLOTS = ["02", "03", "05", "07", "08", "09", "12", "14", "16", "17"];
-    const NO_TIMESTAMP_SLOTS = ["06", "13", "15", "16", "17"];
+    const WEEKEND_SLOTS_FALLBACK = ["02", "05", "06", "09", "10", "13", "14", "15", "16", "17", "18"];
     const CATCHUP_WINDOW_MINUTES = 180;
 
     const DEFAULT_SCHEDULE = [
-      { slot: "01", time: "07:30", topic: "Abertura do dia (agenda, dólar, exterior + Copiloto Manhã)", kind: "Vídeo", weekend: false },
-      { slot: "02", time: "08:45", topic: "Pílula educativa ácida (Selic, IPCA, múltiplos, ciclo)", kind: "Texto", weekend: true },
-      { slot: "03", time: "09:45", topic: "Dado macro das 9h ou manchete pré-pregão", kind: "Texto", weekend: false },
-      { slot: "04", time: "10:30", topic: "Abertura da B3 (Ibovespa, câmbio, humor inicial)", kind: "Vídeo", weekend: false },
-      { slot: "05", time: "11:30", topic: "Pergunta direta ou ponto de vista sobre o tema do dia", kind: "Texto", weekend: true },
-      { slot: "06", time: "12:20", topic: "Capa Editorial do Dia (foto real da notícia + destaque da manhã)", kind: "Imagem", weekend: true },
-      { slot: "07", time: "13:15", topic: "Giro do almoço (3 bullets diretos do que mexe o mercado)", kind: "Texto", weekend: false },
-      { slot: "08", time: "14:30", topic: "Destaque corporativo, dividendos ou Wall Street", kind: "Texto", weekend: false },
-      { slot: "09", time: "15:45", topic: "Política & Bolso (Brasília, trabalho, impostos e exterior)", kind: "Texto", weekend: true },
-      { slot: "10", time: "17:15", topic: "Radar de reta final (maiores altas e baixas da B3)", kind: "Vídeo", weekend: false },
-      { slot: "11", time: "18:30", topic: "Fechamento expresso (Ibovespa, Dólar e driver do dia)", kind: "Vídeo", weekend: false },
-      { slot: "12", time: "19:30", topic: "Reflexão curta sobre risco, ciclo ou finanças", kind: "Texto", weekend: true },
-      { slot: "13", time: "20:20", topic: "Tirinha Editorial (3 quadros • humor ácido do investidor e mercado)", kind: "Imagem", weekend: true },
-      { slot: "14", time: "21:15", topic: "O que observar amanhã + pergunta aberta", kind: "Texto", weekend: true },
-      { slot: "15", time: "22:05", topic: "Vídeo-Carrossel Editorial (3 slides • assuntos quentes de mercado e economia)", kind: "Vídeo", weekend: true },
-      { slot: "16", time: "22:45", topic: "Debochado do dia (assunto em alta, irônico e direto)", kind: "Texto", weekend: true },
-      { slot: "17", time: "23:20", topic: "Terminal Direto (assunto à flor da pele + fonte)", kind: "Texto", weekend: true },
+      { slot: "01", time: "07:30", topic: "Abertura do dia (agenda, dólar, exterior + Copiloto Manhã)", kind: "Vídeo", tag: "abertura", weekend: false, noTimestamp: false },
+      { slot: "02", time: "08:45", topic: "Pílula educativa ácida (Selic, IPCA, múltiplos, ciclo)", kind: "Texto", tag: "", weekend: true, noTimestamp: false },
+      { slot: "03", time: "09:45", topic: "Dado macro das 9h ou manchete pré-pregão", kind: "Texto", tag: "", weekend: false, noTimestamp: false },
+      { slot: "04", time: "10:30", topic: "Abertura da B3 (Ibovespa, câmbio, humor inicial)", kind: "Vídeo", tag: "clima_mercado", weekend: false, noTimestamp: false },
+      { slot: "05", time: "11:30", topic: "Pergunta direta ou ponto de vista sobre o tema do dia", kind: "Texto", tag: "", weekend: true, noTimestamp: false },
+      { slot: "06", time: "12:20", topic: "Capa Editorial do Dia (foto real da notícia + destaque da manhã)", kind: "Imagem", tag: "capa_editorial", weekend: true, noTimestamp: true },
+      { slot: "07", time: "13:15", topic: "Giro do almoço (3 bullets diretos do que mexe o mercado)", kind: "Texto", tag: "", weekend: false, noTimestamp: false },
+      { slot: "08", time: "14:30", topic: "Destaque corporativo, dividendos ou Wall Street", kind: "Texto", tag: "", weekend: false, noTimestamp: false },
+      { slot: "09", time: "15:45", topic: "Política & Bolso (Brasília, trabalho, impostos e exterior)", kind: "Texto", tag: "", weekend: true, noTimestamp: false },
+      { slot: "10", time: "16:30", topic: "Fora da Caixa (assunto popular + conta na ponta do lápis)", kind: "Imagem", tag: "fora_da_caixa", weekend: true, noTimestamp: true },
+      { slot: "11", time: "17:15", topic: "Radar de reta final (maiores altas e baixas da B3)", kind: "Vídeo", tag: "alerta", weekend: false, noTimestamp: false },
+      { slot: "12", time: "18:30", topic: "Fechamento expresso (Ibovespa, Dólar e driver do dia)", kind: "Vídeo", tag: "clima_mercado", weekend: false, noTimestamp: false },
+      { slot: "13", time: "19:30", topic: "Reflexão curta sobre risco, ciclo ou finanças", kind: "Texto", tag: "", weekend: true, noTimestamp: false },
+      { slot: "14", time: "20:20", topic: "Tirinha Editorial (3 quadros • humor ácido do investidor e mercado)", kind: "Imagem", tag: "tirinha_hq", weekend: true, noTimestamp: true },
+      { slot: "15", time: "21:15", topic: "O que observar amanhã + pergunta aberta", kind: "Texto", tag: "", weekend: true, noTimestamp: false },
+      { slot: "16", time: "22:05", topic: "Vídeo-Carrossel Editorial (3 slides • assuntos quentes de mercado e economia)", kind: "Vídeo", tag: "reacao_video", weekend: true, noTimestamp: true },
+      { slot: "17", time: "22:45", topic: "Debochado do dia (assunto em alta, irônico e direto)", kind: "Texto", tag: "", weekend: true, noTimestamp: true },
+      { slot: "18", time: "23:20", topic: "Terminal Direto (assunto à flor da pele + fonte)", kind: "Texto", tag: "", weekend: true, noTimestamp: true },
     ];
 
     const BASE_ROWS = [
@@ -1671,10 +1668,18 @@
         .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
     }
 
-    function inferKindBySlot(slotNum, imgs = 0) {
-      if (TEXT_ONLY_SLOTS.includes(slotNum)) return "Texto";
-      if (imgs > 0 || IMAGE_SLOTS.includes(slotNum)) return "Imagem";
-      if (VIDEO_SLOTS.includes(slotNum)) return "Vídeo";
+    function getScheduleConfig(slotNum) {
+      const target = normalizeSlotId(slotNum);
+      return (appState.schedule || DEFAULT_SCHEDULE).find(s => s.slot === target) || null;
+    }
+
+    function inferKindBySlot(slotNum, imgs = 0, desc = "") {
+      const d = String(desc || "");
+      if (/\bestilo:fora_da_caixa_texto\b/i.test(d)) return "Texto";
+      if (/\bestilo:fora_da_caixa_foto\b/i.test(d)) return "Imagem";
+      if (imgs > 0) return "Imagem";
+      const cfg = getScheduleConfig(slotNum);
+      if (cfg && cfg.kind) return cfg.kind;
       return "Texto";
     }
 
@@ -1692,7 +1697,8 @@
     }
 
     function extractResearchHourFromText(texto, slotNum) {
-      if (NO_TIMESTAMP_SLOTS.includes(slotNum)) return "";
+      const cfg = getScheduleConfig(slotNum);
+      if (cfg && cfg.noTimestamp) return "";
       const raw = String(texto || "");
       const mParen = raw.match(/\(\s*(\d{1,2}:\d{2})\s*\)/);
       return mParen ? mParen[1] : "";
@@ -1762,6 +1768,10 @@
           chips.push(`<a class="obs-chip chip-link" href="https://x.com/PracaDoDinheiro/status/${escapeHtml(tid)}" target="_blank" rel="noopener noreferrer">Post X ↗</a>`);
         } else if (/^buffer_id=/i.test(part) || /^slot_\d+:/i.test(part) || /^voice_fix_/i.test(part)) {
           // Metadados internos verbosos omitidos dos chips (tokens já aparecem na coluna dedicada)
+        } else if (/^estilo:fora_da_caixa_foto$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-cop">Fora da Caixa • Foto R$ 0</span>');
+        } else if (/^estilo:fora_da_caixa_texto$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-x">Fora da Caixa • Texto</span>');
         } else if (/^estilo:capa_editorial_zero_cost$/i.test(part)) {
           chips.push('<span class="obs-chip chip-cop">Capa R$ 0</span>');
         } else if (/^estilo:card_ironia_zero_cost$/i.test(part)) {
@@ -1828,24 +1838,41 @@
         if (slot === "00" || !timeMatch) continue;
         const time = `${timeMatch[1].padStart(2, "0")}:${timeMatch[2]}`;
         const tipo = obj.pauta || obj.tipo || obj.categoria || "Postagem";
+        const estilo = obj.linha_editorial || obj.estilo || "";
         const tag = String(obj.tag_midia || "").toLowerCase();
         const usaMidia = ["SIM", "YES", "TRUE", "1"].includes(String(obj.usa_midia || obj.midia || "").toUpperCase());
+        const comboUp = `${tipo} ${estilo}`.toUpperCase();
+        const isNoTs = (
+          tag.includes("capa_editorial") || tag.includes("fora_da_caixa") || tag.includes("tirinha") ||
+          tag.includes("meme") || tag.includes("reacao_video") ||
+          comboUp.includes("CAPA EDITORIAL") || comboUp.includes("FORA DA CAIXA") || comboUp.includes("TIRINHA") ||
+          comboUp.includes("CARROSSEL") || comboUp.includes("DEBOCHAD") || comboUp.includes("TERMINAL DIRETO")
+        );
 
         let kind = "Texto";
-        if (TEXT_ONLY_SLOTS.includes(slot) || !usaMidia) {
+        if (!usaMidia || comboUp.includes("DEBOCHAD") || comboUp.includes("TERMINAL DIRETO") || comboUp.includes("POLÍTICA") || comboUp.includes("POLITICA")) {
           kind = "Texto";
-        } else if (IMAGE_SLOTS.includes(slot) || tag.includes("meme") || tag.includes("capa_editorial") || tag.includes("card_ironia") || tag.includes("tirinha") || tipo.toUpperCase().includes("MEME") || tipo.toUpperCase().includes("TIRINHA") || tipo.toUpperCase().includes("CAPA EDITORIAL")) {
+        } else if (tag.includes("video") || tag.includes("reacao") || tag.includes("abertura") || tag.includes("clima") || tag.includes("alerta") || comboUp.includes("CARROSSEL")) {
+          kind = "Vídeo";
+        } else if (tag.includes("meme") || tag.includes("capa_editorial") || tag.includes("fora_da_caixa") || tag.includes("card_ironia") || tag.includes("tirinha") || comboUp.includes("MEME") || comboUp.includes("TIRINHA") || comboUp.includes("CAPA EDITORIAL") || comboUp.includes("FORA DA CAIXA")) {
           kind = "Imagem";
-        } else if (VIDEO_SLOTS.includes(slot) || tag.includes("video") || tag.includes("reacao") || tag.includes("abertura") || tag.includes("clima") || tag.includes("alerta")) {
+        } else {
           kind = "Vídeo";
         }
+
+        const rawFds = String(obj.fds || obj.fim_de_semana || obj.weekend || "").trim();
+        const isWeekendSlot = rawFds !== ""
+          ? ["SIM", "YES", "TRUE", "1"].includes(rawFds.toUpperCase())
+          : WEEKEND_SLOTS_FALLBACK.includes(slot);
 
         parsed.push({
           slot,
           time: time.padStart(5, "0"),
           topic: tipo,
           kind,
-          weekend: WEEKEND_SLOTS.includes(slot),
+          tag,
+          weekend: isWeekendSlot,
+          noTimestamp: isNoTs,
         });
       }
       if (parsed.length > 0) {
@@ -1987,7 +2014,7 @@
           if (!obj.data_hora) continue;
           const imgs = Math.round(num(obj.imagens_geradas, 0));
           const slotNum = normalizeSlotId(obj.slot_id);
-          const kind = inferKindBySlot(slotNum, imgs);
+          const kind = inferKindBySlot(slotNum, imgs, obj.observacao);
           const gemBrl = num(obj.custo_gemini_brl, 0);
           const xBrl = num(obj.custo_x_brl, 0);
           const rawTot = String(obj.custo_total_brl || "").trim();
@@ -2053,6 +2080,11 @@
         }
       }));
 
+      if (appState.rows && appState.rows.length) {
+        appState.rows.forEach(r => {
+          r.kind = inferKindBySlot(r.slotNum, r.imgs || 0, r.desc || "");
+        });
+      }
       if (anyLive) {
         markLiveStatus();
       } else {
@@ -2072,11 +2104,18 @@
       }
 
       mediaBox.style.display = "block";
+      const slotCfg = getScheduleConfig(slotNum);
+      const slotTag = (slotCfg && slotCfg.tag) ? slotCfg.tag : "";
+      const slotTopicUp = (slotCfg && slotCfg.topic) ? slotCfg.topic.toUpperCase() : "";
       const safeLabel = kind === "Vídeo"
-        ? (slotNum === "15" ? "Prévia de Mídia (Vídeo-Carrossel Editorial)" : "Prévia de Mídia (Vídeo Loop)")
-        : (slotNum === "06"
-            ? "Prévia de Mídia (Capa Editorial • Foto Real)"
-            : (slotNum === "13" ? "Prévia de Mídia (Tirinha Editorial • 3 Quadros)" : "Prévia de Mídia (Imagem)"));
+        ? ((slotTag === "reacao_video" || slotTopicUp.includes("CARROSSEL")) ? "Prévia de Mídia (Vídeo-Carrossel Editorial)" : "Prévia de Mídia (Vídeo Loop)")
+        : (slotTag === "fora_da_caixa" || slotTopicUp.includes("FORA DA CAIXA")
+            ? "Prévia de Mídia (Fora da Caixa • Foto Real)"
+            : (slotTag === "capa_editorial" || slotTopicUp.includes("CAPA EDITORIAL")
+                ? "Prévia de Mídia (Capa Editorial • Foto Real)"
+                : ((slotTag === "tirinha_hq" || slotTopicUp.includes("TIRINHA"))
+                    ? "Prévia de Mídia (Tirinha Editorial • 3 Quadros)"
+                    : "Prévia de Mídia (Imagem)")));
       const safeTid = /^\d+$/.test(String(tweetId || "").trim()) ? String(tweetId).trim() : "";
       const tweetRef = safeTid
         ? `<a class="tweet-link" href="https://x.com/PracaDoDinheiro/status/${escapeHtml(safeTid)}" target="_blank" rel="noopener noreferrer">Abrir post no X →</a>`
@@ -2845,8 +2884,8 @@
     function renderProjections() {
       const fx = getFx();
       const isBufferMode = appState.simPublisher === "buffer";
-      const postsPerDay = num(document.getElementById("postsPerDaySlider").value, 15);
-      const imgRatio = num(document.getElementById("imgRatioSlider").value, 7) / 100;
+      const postsPerDay = num(document.getElementById("postsPerDaySlider").value, 16);
+      const imgRatio = num(document.getElementById("imgRatioSlider").value, 6) / 100;
       const xTextUsd = num(document.getElementById("xPostCostInput").value, 0.015);
       const xMediaUsd = num(document.getElementById("xMediaCostInput").value, 0.020);
 
@@ -2861,7 +2900,7 @@
 
       if (simSub) {
         simSub.textContent = isBufferMode
-          ? "Simulação calibrada para a grade de 17 slots (17 dias úteis / 10 FDS ≈ 15/dia) no modo Buffer Free (US$ 0 na X API)"
+          ? "Simulação calibrada para a grade de 18 slots (18 dias úteis / 11 FDS = 16/dia) no modo Buffer Free (US$ 0 na X API)"
           : "Simulação no modo X API Direto (soma consumo de Google AI + tarifas unitárias da X API)";
       }
       if (xPostBox) xPostBox.classList.toggle("is-zeroed", isBufferMode);
