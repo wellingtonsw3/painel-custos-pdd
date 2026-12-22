@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Praça do Dinheiro • Controle de Custos</title>
+  <title>Praça do Dinheiro • Painel Operacional & Custos</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -61,6 +61,7 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+      flex-shrink: 0;
     }
     .brand-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .brand-title { font-size: 1.25rem; font-weight: 800; }
@@ -236,6 +237,12 @@
       border-color: rgba(251, 113, 133, 0.5);
       background: rgba(251, 113, 133, 0.09);
     }
+    .gov-badges-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
     .gov-badge {
       font-size: 0.72rem;
       font-weight: 800;
@@ -243,9 +250,20 @@
       border-radius: 999px;
       background: var(--green-bg);
       color: #34d399;
+      white-space: nowrap;
     }
-    .gov-banner.warn .gov-badge { background: var(--amber-bg); color: var(--amber); }
-    .gov-banner.alert .gov-badge { background: var(--rose-bg); color: var(--rose); }
+    .gov-banner.warn .gov-badge.gov-main { background: var(--amber-bg); color: var(--amber); }
+    .gov-banner.alert .gov-badge.gov-main { background: var(--rose-bg); color: var(--rose); }
+    .gov-badge.copilot-ok {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .gov-badge.copilot-wait {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
 
     /* Banners Último Post & Próximo Post */
     .last-post-banner {
@@ -400,10 +418,36 @@
       border-color: rgba(56, 189, 248, 0.45);
       color: var(--blue);
     }
+    .posted-tag-pill.is-fallback {
+      background: var(--amber-bg);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--amber);
+    }
+
+    .sched-summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sched-sum-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+    .sched-sum-pill.pub { border-color: rgba(16, 185, 129, 0.38); color: #34d399; }
+    .sched-sum-pill.pend { border-color: rgba(250, 204, 21, 0.35); color: #facc15; }
+    .sched-sum-pill.err { border-color: rgba(251, 113, 133, 0.42); color: var(--rose); }
+    .sched-sum-pill.buf { border-color: rgba(167, 139, 250, 0.4); color: #c4b5fd; }
 
     .schedule-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
       gap: 8px;
     }
     .sched-item {
@@ -416,6 +460,15 @@
       background: var(--surface-2);
       border: 1px solid rgba(255, 255, 255, 0.05);
       font-size: 0.8rem;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .sched-item.is-clickable {
+      cursor: pointer;
+    }
+    .sched-item.is-clickable:hover {
+      transform: translateY(-1px);
+      border-color: rgba(248, 250, 252, 0.38);
+      background: rgba(30, 45, 74, 0.88);
     }
     .sched-item.is-next {
       border-color: var(--green);
@@ -429,6 +482,14 @@
       border-color: rgba(167, 139, 250, 0.42);
       background: rgba(167, 139, 250, 0.08);
     }
+    .sched-item.is-done-fallback {
+      border-color: rgba(245, 158, 11, 0.48);
+      background: rgba(245, 158, 11, 0.09);
+    }
+    .sched-item.is-catchup {
+      border-color: rgba(245, 158, 11, 0.42);
+      background: rgba(245, 158, 11, 0.07);
+    }
     .sched-item.is-missed {
       border-color: rgba(148, 163, 184, 0.28);
       background: rgba(148, 163, 184, 0.06);
@@ -440,7 +501,13 @@
     }
     .sched-time { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
     .sched-slot { color: var(--muted); font-size: 0.75rem; }
-    .sched-topic { font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; }
+    .sched-topic { font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; line-height: 1.32; }
+    .sched-click-hint {
+      font-size: 0.68rem;
+      color: var(--blue);
+      margin-top: 4px;
+      font-weight: 700;
+    }
     .sched-right-col {
       display: flex;
       flex-direction: column;
@@ -459,7 +526,7 @@
     .sched-meta-line {
       font-size: 0.68rem;
       font-weight: 400;
-      color: #ffffff;
+      color: #e2e8f0;
       line-height: 1.25;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
@@ -474,6 +541,8 @@
     .st-next { background: var(--green-bg); color: #34d399; }
     .st-done { background: var(--blue-bg); color: var(--blue); }
     .st-done-buffer { background: var(--purple-bg); color: #c4b5fd; }
+    .st-done-fallback { background: var(--amber-bg); color: var(--amber); }
+    .st-catchup { background: var(--amber-bg); color: #fbbf24; }
     .st-pend { background: rgba(250, 204, 21, 0.12); color: #facc15; }
     .st-missed { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
     .st-error { background: var(--rose-bg); color: var(--rose); }
@@ -517,7 +586,7 @@
     .exec-list { display: flex; flex-direction: column; gap: 8px; }
     .exec-row {
       display: grid;
-      grid-template-columns: 132px 1.6fr 112px 92px 100px 100px 100px;
+      grid-template-columns: 128px 1.65fr 118px 86px 96px 96px 96px;
       align-items: center;
       gap: 10px;
       padding: 12px 14px;
@@ -526,15 +595,58 @@
       border: 1px solid rgba(255, 255, 255, 0.04);
       font-size: 0.84rem;
     }
-    @media (max-width: 960px) {
-      .exec-row { grid-template-columns: 1fr 1fr; }
-    }
-    .exec-dt { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.81rem; }
+    .exec-dt { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.8rem; }
     .exec-slot { font-weight: 800; color: var(--text); }
-    .exec-desc { color: var(--muted); font-size: 0.79rem; margin-top: 2px; word-break: break-word; }
+    .exec-desc { color: var(--muted); font-size: 0.78rem; margin-top: 4px; word-break: break-word; }
+    .obs-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .obs-chip {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #cbd5e1;
+      text-decoration: none;
+    }
+    .obs-chip.chip-buf { color: #c4b5fd; border-color: rgba(167, 139, 250, 0.4); }
+    .obs-chip.chip-x { color: var(--blue); border-color: rgba(56, 189, 248, 0.4); }
+    .obs-chip.chip-fb { color: var(--amber); border-color: rgba(245, 158, 11, 0.45); }
+    .obs-chip.chip-cop { color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
+    .obs-chip.chip-link { color: var(--blue); }
+    .obs-chip.chip-link:hover { text-decoration: underline; }
     .exec-tokens { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.81rem; }
     .exec-cost-gem { text-align: right; color: var(--purple); font-weight: 700; font-variant-numeric: tabular-nums; }
     .exec-cost-x { text-align: right; color: var(--amber); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .exec-metric-lbl { display: none; font-size: 0.68rem; color: var(--muted); font-weight: 600; margin-right: 4px; }
+
+    @media (max-width: 960px) {
+      .exec-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+      }
+      .exec-dt { order: 1; }
+      .exec-status-cell { order: 2; }
+      .exec-kind-cell { order: 3; }
+      .exec-main-cell { order: 4; flex: 1 1 100%; }
+      .exec-tokens,
+      .exec-cost-gem,
+      .exec-cost-x {
+        order: 5;
+        text-align: left;
+        font-size: 0.78rem;
+      }
+      .exec-metric-lbl { display: inline; }
+    }
 
     .kind-badge {
       display: inline-block;
@@ -573,6 +685,7 @@
     }
     .period-tabs {
       display: inline-flex;
+      flex-wrap: wrap;
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -658,6 +771,7 @@
       color: var(--muted);
       text-transform: uppercase;
       margin-bottom: 10px;
+      gap: 8px;
     }
     .chart-panel-head span:last-child { text-transform: none; font-weight: 600; font-size: 0.76rem; }
     .chart-canvas-wrap { position: relative; height: 220px; width: 100%; }
@@ -666,8 +780,31 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 15px 16px;
+      padding: 14px 16px;
     }
+    details.log-collapsible summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      gap: 8px;
+    }
+    details.log-collapsible summary::-webkit-details-marker { display: none; }
+    details.log-collapsible summary .toggle-hint {
+      text-transform: none;
+      font-weight: 700;
+      color: var(--blue);
+      font-size: 0.76rem;
+    }
+    details.log-collapsible[open] summary .toggle-hint::before { content: "▲ Ocultar tabela"; }
+    details.log-collapsible:not([open]) summary .toggle-hint::before { content: "▼ Expandir top 20"; }
+
     .log-table-wrap { overflow-x: auto; margin-top: 10px; }
     table.log-tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
     table.log-tbl th {
@@ -707,9 +844,7 @@
       padding: 14px 16px;
       transition: opacity 0.2s ease, border-color 0.2s ease;
     }
-    .param-box.is-zeroed {
-      opacity: 0.62;
-    }
+    .param-box.is-zeroed { opacity: 0.62; }
     .sim-pub-note {
       font-size: 0.72rem;
       color: var(--purple);
@@ -779,6 +914,70 @@
     .proj-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); font-weight: 700; }
     .proj-big { font-size: 1.45rem; font-weight: 800; color: #34d399; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
     .proj-split { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* Modal de inspeção rápida do slot publicado */
+    .post-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 8, 18, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 1000;
+    }
+    .post-modal-backdrop.open { display: flex; }
+    .post-modal-card {
+      width: 100%;
+      max-width: 660px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .post-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .post-modal-close {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .post-modal-close:hover { border-color: var(--rose); color: var(--rose); }
+    .post-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .btn-copy-tweet {
+      background: var(--surface-2);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--blue);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-copy-tweet:hover { background: var(--blue-bg); }
   </style>
 </head>
 <body>
@@ -791,7 +990,7 @@
             <span class="brand-title">Praça do Dinheiro</span>
             <span class="handle-pill">● @PracaDoDinheiro</span>
           </div>
-          <div class="brand-sub">Monitoramento financeiro • Google AI (Gemini) + X API</div>
+          <div class="brand-sub">Monitoramento financeiro e operacional • Google AI (Gemini) + Buffer + X API</div>
         </div>
       </div>
 
@@ -820,10 +1019,10 @@
       <div style="font-size:0.88rem; font-weight:700;">Links CSV Públicos do Google Sheets</div>
       <div class="brand-sub">Os links já estão pré-configurados. Caso altere a planilha, cole abaixo e clique em <strong>Conectar & Atualizar</strong> (o sistema identifica cada aba automaticamente).</div>
       <div class="connect-grid">
-        <input type="text" id="csvUrlInput" placeholder="1) CSV Aba 1" />
-        <input type="text" id="gradeUrlInput" placeholder="2) CSV Aba 2" />
-        <input type="text" id="errUrlInput" placeholder="3) CSV Aba 3" />
-        <input type="text" id="histUrlInput" placeholder="4) CSV Aba 4" />
+        <input type="text" id="csvUrlInput" placeholder="1) CSV Controle_Custos" />
+        <input type="text" id="gradeUrlInput" placeholder="2) CSV Grade_Mix" />
+        <input type="text" id="errUrlInput" placeholder="3) CSV Log_Erros" />
+        <input type="text" id="histUrlInput" placeholder="4) CSV Historico_Publicado" />
         <input type="text" id="mediaUrlInput" placeholder="5) URL pública opcional da mídia do último post (se hospedada)" />
       </div>
       <div class="connect-actions">
@@ -852,10 +1051,13 @@
       </div>
     </section>
 
-    <!-- Aviso de Kill-Switch & Autonomia -->
+    <!-- Aviso de Kill-Switch, Autonomia & Copiloto -->
     <div class="gov-banner" id="govBanner">
-      <div id="govBannerText">Kill-switch diário: R$ 0,00 / R$ 15,00 • Autonomia estimada: calculando...</div>
-      <span class="gov-badge" id="govBadge">OPERACIONAL</span>
+      <div id="govBannerText">Kill-switch diário: R$ 0,00 / R$ 15,00 • Autonomia (ritmo 7d): calculando...</div>
+      <div class="gov-badges-wrap">
+        <span class="gov-badge copilot-wait" id="copilotBadge">Copiloto Manhã: verificando...</span>
+        <span class="gov-badge gov-main" id="govBadge">OPERACIONAL</span>
+      </div>
     </div>
 
     <!-- Último Post, Próximo Post & Grade de Horários -->
@@ -889,7 +1091,8 @@
       </div>
 
       <div class="section-title">Grade de Horários</div>
-      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília • Status: Agendado, Postado Buffer, Postado X-API, Não postado, Erro ao gerar, Próximo</div>
+      <div class="section-sub" id="scheduleSub">Horários configurados no fuso de Brasília • Clique em qualquer slot publicado hoje para ver o post completo</div>
+      <div class="sched-summary-strip" id="scheduleSummary"></div>
       <div class="schedule-grid" id="scheduleGrid"></div>
     </section>
 
@@ -951,7 +1154,7 @@
       <div class="charts-row">
         <div class="chart-panel">
           <div class="chart-panel-head">
-            <span>Evolução Diária de Custos (R$)</span>
+            <span id="dailyChartTitle">Evolução Diária de Custos (R$)</span>
             <span>Últimos 14 dias</span>
           </div>
           <div class="chart-canvas-wrap"><canvas id="dailyCostsChart"></canvas></div>
@@ -959,7 +1162,7 @@
 
         <div class="chart-panel">
           <div class="chart-panel-head">
-            <span>Peso por Serviço (R$)</span>
+            <span id="serviceChartTitle">Peso por Serviço (R$)</span>
             <span>Acumulado</span>
           </div>
           <div class="chart-canvas-wrap"><canvas id="serviceWeightChart"></canvas></div>
@@ -967,28 +1170,30 @@
       </div>
 
       <div class="log-panel">
-        <div class="chart-panel-head" style="margin-bottom:4px;">
-          <span>Últimas Execuções Registradas</span>
-          <span>Top 20 mais recentes</span>
-        </div>
-        <div class="log-table-wrap">
-          <table class="log-tbl">
-            <thead>
-              <tr>
-                <th>Data / Hora</th>
-                <th>Slot</th>
-                <th>Status</th>
-                <th>USD/BRL</th>
-                <th>Tokens (In/Out)</th>
-                <th>Imgs</th>
-                <th>Gemini (R$)</th>
-                <th>X API (R$)</th>
-                <th>Total (R$)</th>
-              </tr>
-            </thead>
-            <tbody id="recentLogBody"></tbody>
-          </table>
-        </div>
+        <details class="log-collapsible" id="recentLogDetails">
+          <summary>
+            <span>Últimas Execuções Registradas (Tabela Completa)</span>
+            <span class="toggle-hint"></span>
+          </summary>
+          <div class="log-table-wrap">
+            <table class="log-tbl">
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Slot</th>
+                  <th>Status</th>
+                  <th>USD/BRL (Hist.)</th>
+                  <th>Tokens (In/Out)</th>
+                  <th>Imgs</th>
+                  <th id="thGemCurr">Gemini (R$)</th>
+                  <th id="thXCurr">X API (R$)</th>
+                  <th id="thTotCurr">Total (R$)</th>
+                </tr>
+              </thead>
+              <tbody id="recentLogBody"></tbody>
+            </table>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -1021,25 +1226,25 @@
           <button class="period-tab" data-pub="x_api">X API Direto</button>
         </div>
       </div>
-      <div class="section-sub" id="simProjSub">Simulação calibrada no modo Buffer Free (custo zero de X API; apenas consumo de Google AI)</div>
+      <div class="section-sub" id="simProjSub">Simulação calibrada para a grade de 17 slots (média ~15 posts/dia na semana) no modo Buffer Free</div>
 
       <div class="params-grid">
         <div class="param-box">
           <div class="param-top">
             <span>Postagens por dia</span>
-            <span class="slider-val-green" id="postsPerDayLabel">10 posts/dia</span>
+            <span class="slider-val-green" id="postsPerDayLabel">15 posts/dia</span>
           </div>
-          <input type="range" id="postsPerDaySlider" min="1" max="20" value="10" />
-          <div class="range-scale"><span>1/dia</span><span>10/dia</span><span>20/dia</span></div>
+          <input type="range" id="postsPerDaySlider" min="1" max="20" value="15" />
+          <div class="range-scale"><span>1/dia</span><span>10/dia</span><span>15/dia (Grade atual)</span><span>20/dia</span></div>
         </div>
 
         <div class="param-box">
           <div class="param-top">
             <span>Posts com Imagem IA (Memes)</span>
-            <span class="slider-val-blue" id="imgRatioLabel">15%</span>
+            <span class="slider-val-blue" id="imgRatioLabel">13%</span>
           </div>
-          <input type="range" id="imgRatioSlider" min="0" max="100" step="5" value="15" />
-          <div class="range-scale"><span>0% (Só texto)</span><span>50%</span><span>100%</span></div>
+          <input type="range" id="imgRatioSlider" min="0" max="100" step="1" value="13" />
+          <div class="range-scale"><span>0% (Só texto)</span><span>13% (2 memes/dia)</span><span>50%</span><span>100%</span></div>
         </div>
 
         <div class="param-box">
@@ -1097,6 +1302,27 @@
     </section>
   </div>
 
+  <!-- Modal de Visualização de Slot Publicado Hoje -->
+  <div class="post-modal-backdrop" id="postModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalPostTitle">
+    <div class="post-modal-card">
+      <div class="post-modal-head">
+        <div>
+          <div class="last-label" id="modalPostLabel">Post Publicado Hoje</div>
+          <div class="next-main" id="modalPostTitle">Slot</div>
+          <div class="next-sub" id="modalPostSub"></div>
+        </div>
+        <button class="post-modal-close" id="btnCloseModal" aria-label="Fechar">×</button>
+      </div>
+      <div class="last-post-meta" id="modalPostMeta"></div>
+      <div class="last-post-copy" id="modalPostText"></div>
+      <div class="last-post-media" id="modalPostMedia" style="display:none;"></div>
+      <div class="post-modal-actions">
+        <button class="btn-copy-tweet" id="btnCopyModalTweet" style="display:none;">Copiar texto</button>
+        <a class="tweet-link" id="modalPostLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none; margin-top:0;"></a>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_SHEET_URLS = [
       "https://docs.google.com/spreadsheets/d/e/2PACX-1vR36oHQR7KstHAdr0MQcSZhEeYhqz-tsFhmpJWc2Eu6tcnvgYNtm0lUe9yVLLkqBTvYidoLXubMlCNr/pub?gid=2009337709&single=true&output=csv",
@@ -1106,23 +1332,28 @@
     ];
 
     const WEEKEND_SLOTS = ["02", "05", "06", "09", "12", "13", "14", "15", "16", "17"];
+    const IMAGE_SLOTS = ["06", "13"];
+    const VIDEO_SLOTS = ["01", "04", "10", "11", "15"];
+    const TEXT_ONLY_SLOTS = ["02", "03", "05", "07", "08", "09", "12", "14", "16", "17"];
+    const NO_TIMESTAMP_SLOTS = ["06", "13", "15", "16", "17"];
+    const CATCHUP_WINDOW_MINUTES = 180;
 
     const DEFAULT_SCHEDULE = [
-      { slot: "01", time: "07:30", topic: "Primeiras horas do dia (agenda, dólar, exterior)", kind: "Vídeo", weekend: false },
-      { slot: "02", time: "08:45", topic: "Pílula educativa (Selic, IPCA, múltiplos, ciclo)", kind: "Texto", weekend: true },
+      { slot: "01", time: "07:30", topic: "Abertura do dia (agenda, dólar, exterior + Copiloto Manhã)", kind: "Vídeo", weekend: false },
+      { slot: "02", time: "08:45", topic: "Pílula educativa ácida (Selic, IPCA, múltiplos, ciclo)", kind: "Texto", weekend: true },
       { slot: "03", time: "09:45", topic: "Dado macro das 9h ou manchete pré-pregão", kind: "Texto", weekend: false },
       { slot: "04", time: "10:30", topic: "Abertura da B3 (Ibovespa, câmbio, humor inicial)", kind: "Vídeo", weekend: false },
       { slot: "05", time: "11:30", topic: "Pergunta direta ou ponto de vista sobre o tema do dia", kind: "Texto", weekend: true },
-      { slot: "06", time: "12:20", topic: "Meme #1 (Reação ao humor da manhã / Dólar / B3)", kind: "Imagem", weekend: true },
+      { slot: "06", time: "12:20", topic: "Trending Topics + Meme (assuntos em alta e humor de mercado)", kind: "Imagem", weekend: true },
       { slot: "07", time: "13:15", topic: "Giro do almoço (3 bullets diretos do que mexe o mercado)", kind: "Texto", weekend: false },
       { slot: "08", time: "14:30", topic: "Destaque corporativo, dividendos ou Wall Street", kind: "Texto", weekend: false },
       { slot: "09", time: "15:45", topic: "Política & Bolso (Brasília, trabalho, impostos e exterior)", kind: "Texto", weekend: true },
       { slot: "10", time: "17:15", topic: "Radar de reta final (maiores altas e baixas da B3)", kind: "Vídeo", weekend: false },
       { slot: "11", time: "18:30", topic: "Fechamento expresso (Ibovespa, Dólar e driver do dia)", kind: "Vídeo", weekend: false },
       { slot: "12", time: "19:30", topic: "Reflexão curta sobre risco, ciclo ou finanças", kind: "Texto", weekend: true },
-      { slot: "13", time: "20:20", topic: "Meme #2 (Fechamento / Rotina do investidor PF)", kind: "Imagem", weekend: true },
+      { slot: "13", time: "20:20", topic: "Meme Clássico PF (rotina do investidor, 4 estilos)", kind: "Imagem", weekend: true },
       { slot: "14", time: "21:15", topic: "O que observar amanhã + pergunta aberta", kind: "Texto", weekend: true },
-      { slot: "15", time: "22:05", topic: "Meme #3 Reação (Assuntos do momento: Bitcoin, Ouro, Prata, Quântica, P=NP)", kind: "Vídeo", weekend: true },
+      { slot: "15", time: "22:05", topic: "Vídeo-Carrossel Editorial (3 slides • assuntos quentes de mercado e economia)", kind: "Vídeo", weekend: true },
       { slot: "16", time: "22:45", topic: "Debochado do dia (assunto em alta, irônico e direto)", kind: "Texto", weekend: true },
       { slot: "17", time: "23:20", topic: "Terminal Direto (assunto à flor da pele + fonte)", kind: "Texto", weekend: true },
     ];
@@ -1152,11 +1383,15 @@
       simPublisher: "buffer",
       isLive: false,
       lastSyncTime: "",
+      userEditedFx: false,
+      userEditedInitX: false,
+      userEditedInitGem: false,
       rows: BASE_ROWS,
       errorRows: [],
       errorSheetLoaded: false,
       historyRows: [],
       schedule: DEFAULT_SCHEDULE,
+      todaySlotDetails: {},
       xInitialUsd: 9.98,
       xTopupUsd: 0,
       gInitialBrl: 200.0,
@@ -1166,7 +1401,23 @@
       mediaUrlOverride: "",
       dailyChart: null,
       serviceChart: null,
+      activeModalText: "",
     };
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function sanitizeSafeUrl(url) {
+      const clean = String(url || "").trim();
+      if (!/^https?:\/\/[^\s"'<>]+$/i.test(clean)) return "";
+      return clean;
+    }
 
     function num(val, def = 0) {
       if (val === null || val === undefined) return def;
@@ -1211,6 +1462,51 @@
       const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}(?::\d{2})?))?/);
       if (br) return `${br[3]}-${br[2]}-${br[1]} ${br[4] || "00:00:00"}`;
       return s;
+    }
+
+    function parseDtMs(raw) {
+      const key = sortableDtKey(raw);
+      const m = key.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})(?::(\d{2}))?/);
+      if (!m) return NaN;
+      return Date.UTC(
+        Number(m[1]),
+        Number(m[2]) - 1,
+        Number(m[3]),
+        Number(m[4]),
+        Number(m[5]),
+        Number(m[6] || 0)
+      );
+    }
+
+    function findHistoryMatch(costRow) {
+      if (!costRow || !appState.historyRows.length) return null;
+      const targetSlot = costRow.slotNum;
+      const targetDate = costRow.dateOnly || normalizeDateStr(costRow.dt);
+      const targetMs = parseDtMs(costRow.sortKey || costRow.dt);
+
+      let bestWithinWindow = null;
+      let bestDelta = Infinity;
+      const sameDayMatches = [];
+
+      for (const h of appState.historyRows) {
+        if (h.slotNum !== targetSlot) continue;
+        const hDate = h.dateOnly || normalizeDateStr(h.dt);
+        if (targetDate && hDate === targetDate) {
+          sameDayMatches.push(h);
+        }
+        const hMs = parseDtMs(h.sortKey || h.dt);
+        if (Number.isFinite(targetMs) && Number.isFinite(hMs)) {
+          const delta = Math.abs(targetMs - hMs);
+          if (delta <= 10 * 60 * 1000 && delta < bestDelta) {
+            bestDelta = delta;
+            bestWithinWindow = h;
+          }
+        }
+      }
+
+      if (bestWithinWindow) return bestWithinWindow;
+      if (sameDayMatches.length) return sameDayMatches[0];
+      return null;
     }
 
     function getSpNow() {
@@ -1376,10 +1672,9 @@
     }
 
     function inferKindBySlot(slotNum, imgs = 0) {
-      if (slotNum === "09" || slotNum === "16" || slotNum === "17") return "Texto";
-      if (slotNum === "15") return "Vídeo";
-      if (imgs > 0 || ["06", "13"].includes(slotNum)) return "Imagem";
-      if (["01", "04", "10", "11"].includes(slotNum)) return "Vídeo";
+      if (TEXT_ONLY_SLOTS.includes(slotNum)) return "Texto";
+      if (imgs > 0 || IMAGE_SLOTS.includes(slotNum)) return "Imagem";
+      if (VIDEO_SLOTS.includes(slotNum)) return "Vídeo";
       return "Texto";
     }
 
@@ -1392,28 +1687,28 @@
       const up = String(status || "").toUpperCase();
       if (up.includes("PUBLICADO")) return "st-pub";
       if (up.includes("DRY_RUN")) return "st-dry";
-      if (up.includes("BLOQUEADO") || up.includes("KILL")) return "st-blk";
+      if (up.includes("BLOQUEADO") || up.includes("KILL") || up.includes("FALLBACK")) return "st-blk";
       return "st-err";
     }
 
     function extractResearchHourFromText(texto, slotNum) {
-      if (["06", "13", "15", "16", "17"].includes(slotNum)) return "";
+      if (NO_TIMESTAMP_SLOTS.includes(slotNum)) return "";
       const raw = String(texto || "");
       const mParen = raw.match(/\(\s*(\d{1,2}:\d{2})\s*\)/);
-      if (mParen) return mParen[1];
-      const mAs = raw.match(/\b(?:às|as)\s+(\d{1,2}:\d{2})\b/i);
-      if (mAs) return mAs[1];
-      return "";
+      return mParen ? mParen[1] : "";
     }
 
     function detectPublisher(desc, tweetId = "", xUsd = 0, xBrl = 0) {
       const d = String(desc || "");
       const tid = String(tweetId || "").trim();
+      if (/\bpub=X_API_FALLBACK\b/i.test(d)) {
+        return "X_API_FALLBACK";
+      }
       if (/\bpub=BUFFER\b/i.test(d) || /\bbuffer_id=/i.test(d) || /^buffer:/i.test(tid)) {
         return "BUFFER";
       }
       if (
-        /\bpub=X_API(?:_FALLBACK)?\b/i.test(d) ||
+        /\bpub=X_API\b/i.test(d) ||
         /\btweet_id=\d+/i.test(d) ||
         /^\d+$/.test(tid) ||
         num(xUsd, 0) > 0 ||
@@ -1426,13 +1721,69 @@
 
     function publisherPostLabel(publisher) {
       if (publisher === "BUFFER") return "Postado Buffer";
+      if (publisher === "X_API_FALLBACK") return "Postado X-API (Fallback)";
       if (publisher === "X_API") return "Postado X-API";
       return "Postado";
     }
 
     function extractMediaUrlFromDesc(desc) {
       const m = String(desc || "").match(/\bmedia_url=(https?:\/\/[^\s;]+)/i);
-      return m ? m[1].trim() : "";
+      return m ? sanitizeSafeUrl(m[1]) : "";
+    }
+
+    function formatObsChipsHtml(desc) {
+      const raw = String(desc || "").trim();
+      if (!raw) return '<div class="exec-desc">—</div>';
+
+      const parts = raw.split(";").map(p => p.trim()).filter(Boolean);
+      const chips = [];
+      const plainNotes = [];
+
+      parts.forEach(part => {
+        if (/^pub=BUFFER$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-buf">Buffer</span>');
+        } else if (/^pub=X_API_FALLBACK$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-fb">X-API (Fallback)</span>');
+        } else if (/^pub=X_API$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-x">X-API</span>');
+        } else if (/^modo=(AUTO|MANUAL)$/i.test(part)) {
+          const val = part.split("=")[1].toUpperCase();
+          chips.push(`<span class="obs-chip">${escapeHtml(val === "MANUAL" ? "Manual" : "AUTO")}</span>`);
+        } else if (/^copiloto:(\d+)$/i.test(part)) {
+          const n = part.split(":")[1];
+          chips.push(`<span class="obs-chip chip-cop">Copiloto +${escapeHtml(n)}</span>`);
+        } else if (/^media_url=(https?:\/\/[^\s;]+)$/i.test(part)) {
+          const url = sanitizeSafeUrl(part.slice(10));
+          if (url) {
+            chips.push(`<a class="obs-chip chip-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Mídia ↗</a>`);
+          }
+        } else if (/^tweet_id=(\d+)$/i.test(part)) {
+          const tid = part.split("=")[1];
+          chips.push(`<a class="obs-chip chip-link" href="https://x.com/PracaDoDinheiro/status/${escapeHtml(tid)}" target="_blank" rel="noopener noreferrer">Post X ↗</a>`);
+        } else if (/^buffer_id=/i.test(part) || /^slot_\d+:/i.test(part) || /^voice_fix_/i.test(part)) {
+          // Metadados internos verbosos omitidos dos chips (tokens já aparecem na coluna dedicada)
+        } else if (/^estilo:(.+)$/i.test(part)) {
+          const st = part.slice(7).replace(/_/g, " ");
+          chips.push(`<span class="obs-chip">Estilo: ${escapeHtml(st)}</span>`);
+        } else if (/^trend:(.+)$/i.test(part)) {
+          const tr = part.slice(6).replace(/_/g, " ");
+          chips.push(`<span class="obs-chip">Trend: ${escapeHtml(tr)}</span>`);
+        } else if (/^vid15:/i.test(part)) {
+          chips.push('<span class="obs-chip">Carrossel R$ 0</span>');
+        } else if (/^img:/i.test(part) || /^img\(\d+\)$/i.test(part)) {
+          chips.push(`<span class="obs-chip">Imagem IA</span>`);
+        } else {
+          plainNotes.push(part);
+        }
+      });
+
+      const notesHtml = plainNotes.length
+        ? `<div class="exec-desc">${escapeHtml(plainNotes.join(" • "))}</div>`
+        : "";
+      const chipsHtml = chips.length
+        ? `<div class="obs-chips">${chips.join("")}</div>`
+        : "";
+      return notesHtml + chipsHtml || `<div class="exec-desc">${escapeHtml(raw)}</div>`;
     }
 
     function detectSheetType(matrix) {
@@ -1473,9 +1824,16 @@
         const tipo = obj.pauta || obj.tipo || obj.categoria || "Postagem";
         const tag = String(obj.tag_midia || "").toLowerCase();
         const usaMidia = ["SIM", "YES", "TRUE", "1"].includes(String(obj.usa_midia || obj.midia || "").toUpperCase());
-        const isVideoSlot = slot === "15" || tag.includes("video") || tag.includes("reacao") || tag.includes("abertura") || tag.includes("clima") || tag.includes("alerta");
-        const isImageSlot = !isVideoSlot && (tag.includes("meme") || tipo.toUpperCase().includes("MEME"));
-        const kind = (!usaMidia || slot === "09" || slot === "16" || slot === "17") ? "Texto" : (isImageSlot ? "Imagem" : "Vídeo");
+
+        let kind = "Texto";
+        if (TEXT_ONLY_SLOTS.includes(slot) || !usaMidia) {
+          kind = "Texto";
+        } else if (IMAGE_SLOTS.includes(slot) || tag.includes("meme") || tipo.toUpperCase().includes("MEME")) {
+          kind = "Imagem";
+        } else if (VIDEO_SLOTS.includes(slot) || tag.includes("video") || tag.includes("reacao") || tag.includes("abertura") || tag.includes("clima") || tag.includes("alerta")) {
+          kind = "Vídeo";
+        }
+
         parsed.push({
           slot,
           time: time.padStart(5, "0"),
@@ -1537,7 +1895,7 @@
         const tema = isLegacyShifted ? (c[3] || "") : (obj.resumo_tema || c[3] || "");
         const texto = isLegacyShifted ? (c[4] || "") : (obj.texto || obj.texto_tweet || c[4] || "");
         const tweetId = isLegacyShifted ? (c[6] || "") : (obj.tweet_id || c[6] || "");
-        const mediaUrl = obj.media_url || obj.imagem_url || obj.url_midia || "";
+        const mediaUrl = sanitizeSafeUrl(obj.media_url || obj.imagem_url || obj.url_midia || "");
 
         parsed.push({
           dt: dt.slice(0, 16),
@@ -1557,6 +1915,11 @@
     }
 
     function processCostMatrix(matrix) {
+      let xInitFound = null;
+      let xTopupFound = 0;
+      let gInitFound = null;
+      let gTopupFound = 0;
+
       for (let r = 0; r < Math.min(20, matrix.length); r++) {
         for (let col = 0; col < matrix[r].length - 1; col++) {
           const k = normKey(matrix[r][col]);
@@ -1564,26 +1927,43 @@
           if (!val) continue;
           if (k === "x_api_saldo_inicial_usd" || k === "saldo_inicial_conciliado_usd" || k === "saldo_inicial_conciliado") {
             const parsedX = num(val, 0);
-            if (parsedX > 0) {
-              appState.xInitialUsd = parsedX;
-              document.getElementById("initXUsdInput").value = appState.xInitialUsd.toFixed(2);
-            }
+            if (parsedX > 0) xInitFound = parsedX;
           }
-          if (k === "x_api_recargas_bonus_adicionais_usd") appState.xTopupUsd = num(val, 0);
+          if (k === "x_api_recargas_bonus_adicionais_usd") {
+            xTopupFound = num(val, 0);
+          }
           if (k === "google_ai_saldo_inicial_brl" || k === "saldo_conferido_oficial_brl" || k === "saldo_conferido_oficial") {
             const parsedG = num(val, 0);
-            if (parsedG > 0) {
-              appState.gInitialBrl = parsedG;
-              document.getElementById("initGemBrlInput").value = appState.gInitialBrl.toFixed(2);
-            }
+            if (parsedG > 0) gInitFound = parsedG;
           }
-          if (k === "google_ai_recargas_adicionais_brl") appState.gTopupBrl = num(val, 0);
-          if (k === "kill_switch_teto_diario_brl" || k === "teto_diario_brl") appState.dailyKillSwitchBrl = num(val, 15.0);
-          if (k === "alerta_saldo_baixo_dias_minimos") appState.alertDaysThreshold = Math.max(1, Math.round(num(val, 7)));
+          if (k === "google_ai_recargas_adicionais_brl") {
+            gTopupFound = num(val, 0);
+          }
+          if (k === "kill_switch_teto_diario_brl" || k === "teto_diario_brl") {
+            appState.dailyKillSwitchBrl = num(val, 15.0);
+          }
+          if (k === "alerta_saldo_baixo_dias_minimos") {
+            appState.alertDaysThreshold = Math.max(1, Math.round(num(val, 7)));
+          }
         }
       }
 
-      const LOG_COLS = 13; // Colunas A:M (ignora quadro lateral O:R)
+      if (xInitFound !== null) {
+        appState.xInitialUsd = xInitFound;
+        appState.xTopupUsd = xTopupFound;
+        if (!appState.userEditedInitX) {
+          document.getElementById("initXUsdInput").value = (appState.xInitialUsd + appState.xTopupUsd).toFixed(2);
+        }
+      }
+      if (gInitFound !== null) {
+        appState.gInitialBrl = gInitFound;
+        appState.gTopupBrl = gTopupFound;
+        if (!appState.userEditedInitGem) {
+          document.getElementById("initGemBrlInput").value = (appState.gInitialBrl + appState.gTopupBrl).toFixed(2);
+        }
+      }
+
+      const LOG_COLS = 13;
       let hIdx = -1;
       for (let r = 0; r < matrix.length; r++) {
         const nk = matrix[r].slice(0, LOG_COLS).map(normKey);
@@ -1616,7 +1996,7 @@
             desc: obj.observacao || obj.status_execucao || "Execução registrada",
             kind,
             status: (obj.status_execucao || "OK").trim(),
-            usdBrl: num(obj.usd_brl, getFx()),
+            usdBrl: num(obj.usd_brl, 0),
             tokIn: Math.round(num(obj.tokens_in, 0)),
             tokOut: Math.round(num(obj.tokens_out, 0)),
             imgs,
@@ -1631,6 +2011,10 @@
       if (parsed.length > 0) {
         parsed.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
         appState.rows = parsed;
+        const latestFxRow = parsed.find(r => r.usdBrl && r.usdBrl > 2 && r.usdBrl < 20);
+        if (latestFxRow && !appState.userEditedFx) {
+          document.getElementById("fxInput").value = latestFxRow.usdBrl.toFixed(4);
+        }
       }
     }
 
@@ -1671,53 +2055,46 @@
       renderAll();
     }
 
-    function renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId, publisher = "", obsMediaUrl = "") {
-      const hasMedia = baseItem.kind === "Imagem" || baseItem.kind === "Vídeo" || (baseItem.imgs && baseItem.imgs > 0);
-      const customUrl = (appState.mediaUrlOverride || obsMediaUrl || (histMatch && histMatch.mediaUrl) || "").trim();
+    function renderMediaIntoBox(mediaBox, kind, slotNum, imgsCount, customUrl, tweetId, publisher = "") {
+      const hasMedia = kind === "Imagem" || kind === "Vídeo" || (imgsCount && imgsCount > 0);
+      const safeUrl = sanitizeSafeUrl(customUrl);
 
-      if (!hasMedia && !customUrl) {
+      if (!hasMedia && !safeUrl) {
         mediaBox.style.display = "none";
         mediaBox.innerHTML = "";
         return;
       }
 
       mediaBox.style.display = "block";
-      const safeLabel = baseItem.kind === "Vídeo" ? (baseItem.slotNum === "15" ? "Prévia de Mídia (Vídeo-Carrossel Editorial)" : "Prévia de Mídia (Vídeo Loop)") : "Prévia de Mídia (Meme / Imagem)";
-      const tweetRef = tweetId && /^\d+$/.test(tweetId)
-        ? `<a class="tweet-link" href="https://x.com/PracaDoDinheiro/status/${tweetId}" target="_blank" rel="noopener noreferrer">Abrir post no X →</a>`
+      const safeLabel = kind === "Vídeo"
+        ? (slotNum === "15" ? "Prévia de Mídia (Vídeo-Carrossel Editorial)" : "Prévia de Mídia (Vídeo Loop)")
+        : "Prévia de Mídia (Meme / Imagem)";
+      const safeTid = /^\d+$/.test(String(tweetId || "").trim()) ? String(tweetId).trim() : "";
+      const tweetRef = safeTid
+        ? `<a class="tweet-link" href="https://x.com/PracaDoDinheiro/status/${escapeHtml(safeTid)}" target="_blank" rel="noopener noreferrer">Abrir post no X →</a>`
         : "";
-      const viaText = publisher === "BUFFER" ? "via Buffer" : "via X API";
+      const viaText = publisher === "BUFFER"
+        ? "via Buffer"
+        : (publisher === "X_API_FALLBACK" ? "via X API (Fallback)" : "via X API");
 
       const fallbackCardHtml = `
         <div class="media-placeholder-card">
-          <div class="media-placeholder-title">${safeLabel}</div>
-          <div>A mídia gerada pelo bot foi enviada diretamente ${viaText} na publicação deste post.</div>
+          <div class="media-placeholder-title">${escapeHtml(safeLabel)}</div>
+          <div>A mídia gerada pelo bot foi enviada diretamente ${escapeHtml(viaText)} na publicação deste post.</div>
           ${tweetRef}
         </div>
       `;
 
-      if (customUrl) {
-        const isVideoUrl = /\.mp4(?:\?|$)/i.test(customUrl);
+      if (safeUrl) {
+        const isVideoUrl = /\.mp4(?:\?|$)/i.test(safeUrl);
         if (isVideoUrl) {
-          mediaBox.innerHTML = `
-            <video src="${customUrl}" controls autoplay loop muted playsinline></video>
-          `;
+          mediaBox.innerHTML = `<video src="${escapeHtml(safeUrl)}" controls autoplay loop muted playsinline></video>`;
           const vidEl = mediaBox.querySelector("video");
-          if (vidEl) {
-            vidEl.onerror = () => {
-              mediaBox.innerHTML = fallbackCardHtml;
-            };
-          }
+          if (vidEl) vidEl.onerror = () => { mediaBox.innerHTML = fallbackCardHtml; };
         } else {
-          mediaBox.innerHTML = `
-            <img src="${customUrl}" alt="${safeLabel}" />
-          `;
+          mediaBox.innerHTML = `<img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(safeLabel)}" />`;
           const imgEl = mediaBox.querySelector("img");
-          if (imgEl) {
-            imgEl.onerror = () => {
-              mediaBox.innerHTML = fallbackCardHtml;
-            };
-          }
+          if (imgEl) imgEl.onerror = () => { mediaBox.innerHTML = fallbackCardHtml; };
         }
       } else {
         mediaBox.innerHTML = fallbackCardHtml;
@@ -1747,6 +2124,8 @@
 
       const baseItem = latestPub || {
         dt: appState.historyRows[0].dt,
+        sortKey: appState.historyRows[0].sortKey,
+        dateOnly: appState.historyRows[0].dateOnly,
         slot: `Slot ${appState.historyRows[0].slotNum}`,
         slotNum: appState.historyRows[0].slotNum,
         desc: appState.historyRows[0].tema,
@@ -1755,21 +2134,20 @@
         gemBrl: 0,
         xBrl: 0,
         xUsd: 0,
+        usdBrl: getFx(),
         imgs: 0,
       };
 
       const schedItem = appState.schedule.find(s => s.slot === baseItem.slotNum);
       const topic = schedItem ? schedItem.topic : baseItem.desc;
-      const histMatch = appState.historyRows.find(
-        h => h.slotNum === baseItem.slotNum && h.dt.slice(0, 13) === baseItem.dt.slice(0, 13)
-      ) || appState.historyRows.find(h => h.slotNum === baseItem.slotNum) || appState.historyRows[0];
+      const histMatch = findHistoryMatch(baseItem) || (!latestPub ? appState.historyRows[0] : null);
 
       const obsMatch = String(baseItem.desc || "").match(/tweet_id=(\d+)/);
       const tweetId = (histMatch && histMatch.tweetId) || (obsMatch ? obsMatch[1] : "");
       const obsMediaUrl = extractMediaUrlFromDesc(baseItem.desc);
       const publisher = detectPublisher(baseItem.desc, tweetId, baseItem.xUsd, baseItem.xBrl);
       const hasMedia = baseItem.kind === "Imagem" || baseItem.kind === "Vídeo" || (baseItem.imgs && baseItem.imgs > 0);
-      const customUrl = (appState.mediaUrlOverride || obsMediaUrl || (histMatch && histMatch.mediaUrl) || "").trim();
+      const customUrl = sanitizeSafeUrl(appState.mediaUrlOverride || obsMediaUrl || (histMatch && histMatch.mediaUrl) || "");
       const postText = (histMatch && histMatch.texto) ? histMatch.texto : "";
       const researchHour = extractResearchHourFromText(postText, baseItem.slotNum);
       const postHour = (baseItem.dt || "").slice(11, 16);
@@ -1781,13 +2159,13 @@
 
       const metaPills = [];
       if (researchHour) {
-        metaPills.push(`<span class="meta-pill research">Dados coletados às ${researchHour}</span>`);
+        metaPills.push(`<span class="meta-pill research">Dados coletados às ${escapeHtml(researchHour)}</span>`);
       }
       if (postHour) {
-        metaPills.push(`<span class="meta-pill">Publicado às ${postHour}</span>`);
+        metaPills.push(`<span class="meta-pill">Publicado às ${escapeHtml(postHour)}</span>`);
       }
       if (schedItem && schedItem.time) {
-        metaPills.push(`<span class="meta-pill">Grade: ${schedItem.time}</span>`);
+        metaPills.push(`<span class="meta-pill">Grade: ${escapeHtml(schedItem.time)}</span>`);
       }
       if (metaPills.length > 0) {
         metaBox.innerHTML = metaPills.join("");
@@ -1798,7 +2176,7 @@
 
       document.getElementById("lastPostText").textContent = postText ? `“${postText}”` : "";
 
-      renderLastPostMediaBox(mediaBox, baseItem, histMatch, tweetId, publisher, obsMediaUrl);
+      renderMediaIntoBox(mediaBox, baseItem.kind, baseItem.slotNum, baseItem.imgs, customUrl, tweetId, publisher);
 
       if (!hasMedia && !customUrl && tweetId && /^\d+$/.test(tweetId)) {
         linkEl.href = `https://x.com/PracaDoDinheiro/status/${tweetId}`;
@@ -1809,8 +2187,70 @@
       }
 
       applyKindBadge(document.getElementById("lastPostBadge"), baseItem.kind);
-      statusEl.className = "posted-tag-pill" + (publisher === "BUFFER" ? " is-buffer" : (publisher === "X_API" ? " is-x" : ""));
+      statusEl.className = "posted-tag-pill" + (
+        publisher === "BUFFER" ? " is-buffer"
+        : (publisher === "X_API_FALLBACK" ? " is-fallback"
+        : (publisher === "X_API" ? " is-x" : ""))
+      );
       statusEl.textContent = publisherPostLabel(publisher);
+    }
+
+    function openSlotModal(slotNum) {
+      const detail = appState.todaySlotDetails[slotNum];
+      if (!detail) return;
+      const backdrop = document.getElementById("postModalBackdrop");
+      const metaEl = document.getElementById("modalPostMeta");
+      const textEl = document.getElementById("modalPostText");
+      const mediaEl = document.getElementById("modalPostMedia");
+      const linkEl = document.getElementById("modalPostLink");
+      const copyBtn = document.getElementById("btnCopyModalTweet");
+
+      document.getElementById("modalPostLabel").textContent =
+        `Slot ${detail.slotNum} • ${publisherPostLabel(detail.publisher)}`;
+      document.getElementById("modalPostTitle").textContent =
+        detail.tema || detail.topic || `Slot ${detail.slotNum}`;
+      document.getElementById("modalPostSub").textContent =
+        `Grade ${detail.schedTime || "--:--"} • Mídia: ${detail.kind}` +
+        (detail.costRow ? ` • IA ${fmtMoneyFromBrl(detail.costRow.gemBrl, 4)} | X ${fmtMoneyFromUsd(detail.costRow.xUsd > 0 ? detail.costRow.xUsd : (detail.costRow.xBrl / (detail.costRow.usdBrl || getFx())), 4)}` : "");
+
+      const pills = [];
+      if (detail.researchHour) pills.push(`<span class="meta-pill research">Dados coletados às ${escapeHtml(detail.researchHour)}</span>`);
+      if (detail.pubHour) pills.push(`<span class="meta-pill">Publicado às ${escapeHtml(detail.pubHour)}</span>`);
+      if (detail.runMode) pills.push(`<span class="meta-pill">Modo: ${escapeHtml(detail.runMode)}</span>`);
+      metaEl.innerHTML = pills.join("");
+      metaEl.style.display = pills.length ? "flex" : "none";
+
+      appState.activeModalText = detail.texto || "";
+      textEl.textContent = detail.texto ? `“${detail.texto}”` : "Texto não encontrado no CSV de Historico_Publicado.";
+      copyBtn.style.display = detail.texto ? "inline-block" : "none";
+      copyBtn.textContent = "Copiar texto";
+
+      const customUrl = sanitizeSafeUrl(detail.mediaUrl || "");
+      renderMediaIntoBox(
+        mediaEl,
+        detail.kind,
+        detail.slotNum,
+        detail.costRow ? detail.costRow.imgs : 0,
+        customUrl,
+        detail.tweetId,
+        detail.publisher
+      );
+
+      if (detail.tweetId && /^\d+$/.test(detail.tweetId)) {
+        linkEl.href = `https://x.com/PracaDoDinheiro/status/${detail.tweetId}`;
+        linkEl.textContent = `Abrir no X (ID ${detail.tweetId}) →`;
+        linkEl.style.display = "inline-block";
+      } else {
+        linkEl.style.display = "none";
+      }
+
+      backdrop.classList.add("open");
+    }
+
+    function closeSlotModal() {
+      document.getElementById("postModalBackdrop").classList.remove("open");
+      const mediaEl = document.getElementById("modalPostMedia");
+      if (mediaEl) mediaEl.innerHTML = "";
     }
 
     function renderSchedule() {
@@ -1825,6 +2265,7 @@
       const postedToday = new Set();
       const postedInfoToday = {};
       const erroredToday = new Set();
+      appState.todaySlotDetails = {};
 
       appState.rows.forEach(r => {
         const rDate = r.dateOnly || normalizeDateStr(r.dt);
@@ -1835,18 +2276,31 @@
           const pubH = (r.dt || "").slice(11, 16);
           const modeMatch = String(r.desc || "").match(/modo=(MANUAL|AUTO)/i);
           const runMode = modeMatch ? (modeMatch[1].toUpperCase() === "MANUAL" ? "Manual" : "AUTO") : "";
-          const pubVia = detectPublisher(r.desc, "", r.xUsd, r.xBrl);
+          const obsTidMatch = String(r.desc || "").match(/tweet_id=(\d+)/);
+          const pubVia = detectPublisher(r.desc, obsTidMatch ? obsTidMatch[1] : "", r.xUsd, r.xBrl);
+          const obsMediaUrl = extractMediaUrlFromDesc(r.desc);
           if (!postedInfoToday[r.slotNum]) {
-            postedInfoToday[r.slotNum] = { pubHour: pubH, researchHour: "", runMode, publisher: pubVia };
+            postedInfoToday[r.slotNum] = {
+              pubHour: pubH,
+              researchHour: "",
+              runMode,
+              publisher: pubVia,
+              mediaUrl: obsMediaUrl,
+              tweetId: obsTidMatch ? obsTidMatch[1] : "",
+              costRow: r,
+            };
           } else {
             if (pubH && !postedInfoToday[r.slotNum].pubHour) postedInfoToday[r.slotNum].pubHour = pubH;
             if (runMode && !postedInfoToday[r.slotNum].runMode) postedInfoToday[r.slotNum].runMode = runMode;
             if (pubVia && !postedInfoToday[r.slotNum].publisher) postedInfoToday[r.slotNum].publisher = pubVia;
+            if (obsMediaUrl && !postedInfoToday[r.slotNum].mediaUrl) postedInfoToday[r.slotNum].mediaUrl = obsMediaUrl;
+            if (!postedInfoToday[r.slotNum].costRow) postedInfoToday[r.slotNum].costRow = r;
           }
         } else if (stUp.includes("BLOQUEADO") || stUp.includes("ERRO") || stUp.includes("FALHA") || stUp.includes("KILL")) {
           erroredToday.add(r.slotNum);
         }
       });
+
       appState.historyRows.forEach(h => {
         const hDate = h.dateOnly || normalizeDateStr(h.dt);
         if (hDate === todayStr && h.slotNum && h.slotNum !== "00") {
@@ -1855,14 +2309,28 @@
           const resH = extractResearchHourFromText(h.texto, h.slotNum);
           const pubVia = detectPublisher("", h.tweetId, 0, 0);
           if (!postedInfoToday[h.slotNum]) {
-            postedInfoToday[h.slotNum] = { pubHour: pubH, researchHour: resH, runMode: "", publisher: pubVia };
+            postedInfoToday[h.slotNum] = {
+              pubHour: pubH,
+              researchHour: resH,
+              runMode: "",
+              publisher: pubVia,
+              mediaUrl: h.mediaUrl || "",
+              tweetId: h.tweetId || "",
+              tema: h.tema || "",
+              texto: h.texto || "",
+            };
           } else {
             if (pubH && !postedInfoToday[h.slotNum].pubHour) postedInfoToday[h.slotNum].pubHour = pubH;
             if (resH && !postedInfoToday[h.slotNum].researchHour) postedInfoToday[h.slotNum].researchHour = resH;
             if (pubVia && !postedInfoToday[h.slotNum].publisher) postedInfoToday[h.slotNum].publisher = pubVia;
+            if (h.mediaUrl && !postedInfoToday[h.slotNum].mediaUrl) postedInfoToday[h.slotNum].mediaUrl = h.mediaUrl;
+            if (h.tweetId && !postedInfoToday[h.slotNum].tweetId) postedInfoToday[h.slotNum].tweetId = h.tweetId;
+            if (h.tema && !postedInfoToday[h.slotNum].tema) postedInfoToday[h.slotNum].tema = h.tema;
+            if (h.texto && !postedInfoToday[h.slotNum].texto) postedInfoToday[h.slotNum].texto = h.texto;
           }
         }
       });
+
       appState.errorRows.forEach(e => {
         const eDate = e.dateOnly || normalizeDateStr(e.dt);
         if (eDate === todayStr && e.slotNum && e.slotNum !== "00") {
@@ -1906,71 +2374,122 @@
       applyKindBadge(document.getElementById("nextPostBadge"), nextItem.kind);
 
       document.getElementById("scheduleSub").textContent =
-        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} • Fuso America/Sao_Paulo • Status: Agendado, Postado Buffer, Postado X-API, Não postado, Erro ao gerar, Próximo`;
+        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} (${pool.length} slots) • Clique em qualquer slot publicado hoje para ler o post e ver a mídia`;
 
-      document.getElementById("scheduleGrid").innerHTML = pool.map(item => {
+      let countPub = 0;
+      let countBuf = 0;
+      let countX = 0;
+      let countCatchup = 0;
+      let countPend = 0;
+      let countErr = 0;
+
+      const cardsHtml = pool.map(item => {
         const isNext = nextDayLabel === "Hoje" && nextItem && item.slot === nextItem.slot && item.time === nextItem.time;
         const [hh, mm] = item.time.split(":").map(Number);
         const sMins = hh * 60 + mm;
         const pInfo = postedInfoToday[item.slot];
+        const isPosted = postedToday.has(item.slot);
 
         let stLabel = "Agendado";
         let stCls = "st-pend";
         let itemCls = "sched-item";
 
-        if (isNext) {
-          stLabel = "Próximo";
-          stCls = "st-next";
-          itemCls = "sched-item is-next";
-        } else if (postedToday.has(item.slot)) {
+        if (isPosted) {
+          countPub++;
           const pubType = pInfo ? pInfo.publisher : "";
           stLabel = publisherPostLabel(pubType);
           if (pubType === "BUFFER") {
+            countBuf++;
             stCls = "st-done-buffer";
-            itemCls = "sched-item is-done-buffer";
+            itemCls = "sched-item is-done-buffer is-clickable";
+          } else if (pubType === "X_API_FALLBACK") {
+            countX++;
+            stCls = "st-done-fallback";
+            itemCls = "sched-item is-done-fallback is-clickable";
           } else {
+            countX++;
             stCls = "st-done";
-            itemCls = "sched-item is-done";
+            itemCls = "sched-item is-done is-clickable";
           }
+
+          appState.todaySlotDetails[item.slot] = {
+            slotNum: item.slot,
+            schedTime: item.time,
+            topic: item.topic,
+            kind: item.kind,
+            publisher: pubType,
+            pubHour: pInfo ? pInfo.pubHour : "",
+            researchHour: pInfo ? pInfo.researchHour : "",
+            runMode: pInfo ? pInfo.runMode : "",
+            mediaUrl: pInfo ? pInfo.mediaUrl : "",
+            tweetId: pInfo ? pInfo.tweetId : "",
+            tema: pInfo ? pInfo.tema : "",
+            texto: pInfo ? pInfo.texto : "",
+            costRow: pInfo ? pInfo.costRow : null,
+          };
+        } else if (isNext) {
+          countPend++;
+          stLabel = "Próximo";
+          stCls = "st-next";
+          itemCls = "sched-item is-next";
         } else if (erroredToday.has(item.slot)) {
+          countErr++;
           stLabel = "Erro ao gerar";
           stCls = "st-error";
           itemCls = "sched-item is-error";
         } else if (sMins < nowMins) {
-          stLabel = "Não postado";
-          stCls = "st-missed";
-          itemCls = "sched-item is-missed";
+          if ((nowMins - sMins) <= CATCHUP_WINDOW_MINUTES) {
+            countCatchup++;
+            stLabel = "Em catch-up";
+            stCls = "st-catchup";
+            itemCls = "sched-item is-catchup";
+          } else {
+            stLabel = "Não postado";
+            stCls = "st-missed";
+            itemCls = "sched-item is-missed";
+          }
+        } else {
+          countPend++;
         }
 
         let metaHtml = "";
         if (pInfo && (pInfo.pubHour || pInfo.researchHour || pInfo.runMode)) {
           const lines = [];
-          if (pInfo.pubHour) {
-            lines.push(`<span class="sched-meta-line">Publicado às ${pInfo.pubHour}</span>`);
-          }
-          if (pInfo.researchHour) {
-            lines.push(`<span class="sched-meta-line">Pesquisa às ${pInfo.researchHour}</span>`);
-          }
-          if (pInfo.runMode) {
-            lines.push(`<span class="sched-meta-line">${pInfo.runMode}</span>`);
-          }
+          if (pInfo.pubHour) lines.push(`<span class="sched-meta-line">Publicado às ${escapeHtml(pInfo.pubHour)}</span>`);
+          if (pInfo.researchHour) lines.push(`<span class="sched-meta-line">Pesquisa às ${escapeHtml(pInfo.researchHour)}</span>`);
+          if (pInfo.runMode) lines.push(`<span class="sched-meta-line">${escapeHtml(pInfo.runMode)}</span>`);
           metaHtml = `<div class="sched-meta-lines">${lines.join("")}</div>`;
         }
 
+        const dataAttr = isPosted ? `data-slot-open="${escapeHtml(item.slot)}" role="button" tabindex="0"` : "";
+        const hintHtml = isPosted ? '<div class="sched-click-hint">Ver post ↗</div>' : "";
+
         return `
-          <div class="${itemCls}">
+          <div class="${itemCls}" ${dataAttr}>
             <div>
-              <span class="sched-time">${item.time}</span>
-              <span class="sched-slot">• Slot ${item.slot} (${item.kind})</span>
-              <div class="sched-topic">${item.topic}</div>
+              <span class="sched-time">${escapeHtml(item.time)}</span>
+              <span class="sched-slot">• Slot ${escapeHtml(item.slot)} (${escapeHtml(item.kind)})</span>
+              <div class="sched-topic">${escapeHtml(item.topic)}</div>
+              ${hintHtml}
             </div>
             <div class="sched-right-col">
-              <span class="sched-st ${stCls}">${stLabel}</span>
+              <span class="sched-st ${stCls}">${escapeHtml(stLabel)}</span>
               ${metaHtml}
             </div>
           </div>
         `;
       }).join("");
+
+      const summaryPills = [
+        `<span class="sched-sum-pill pub">Hoje: ${countPub}/${pool.length} publicados</span>`,
+        `<span class="sched-sum-pill pend">Pendentes: ${countPend}</span>`,
+      ];
+      if (countCatchup > 0) summaryPills.push(`<span class="sched-sum-pill pend">Em catch-up: ${countCatchup}</span>`);
+      if (countErr > 0) summaryPills.push(`<span class="sched-sum-pill err">Com erro: ${countErr}</span>`);
+      if (countPub > 0) summaryPills.push(`<span class="sched-sum-pill buf">Buffer: ${countBuf} • X-API: ${countX}</span>`);
+
+      document.getElementById("scheduleSummary").innerHTML = summaryPills.join("");
+      document.getElementById("scheduleGrid").innerHTML = cardsHtml;
     }
 
     function renderExecList() {
@@ -1993,16 +2512,16 @@
         const xUnitUsd = r.xUsd > 0 ? r.xUsd : (r.xBrl / (r.usdBrl || getFx()));
         return `
           <div class="exec-row">
-            <div class="exec-dt">${r.dt}</div>
-            <div>
-              <div class="exec-slot">${r.slot}</div>
-              <div class="exec-desc">${r.desc}</div>
+            <div class="exec-dt">${escapeHtml(r.dt)}</div>
+            <div class="exec-main-cell">
+              <div class="exec-slot">${escapeHtml(r.slot)}</div>
+              ${formatObsChipsHtml(r.desc)}
             </div>
-            <div><span class="st-pill ${stCls}">${r.status}</span></div>
-            <div><span class="kind-badge ${badgeCls}">${r.kind}</span></div>
-            <div class="exec-tokens">${r.tokIn} / ${r.tokOut}</div>
-            <div class="exec-cost-gem">${fmtMoneyFromBrl(r.gemBrl, 4)}</div>
-            <div class="exec-cost-x">${fmtMoneyFromUsd(xUnitUsd, 4)}</div>
+            <div class="exec-status-cell"><span class="st-pill ${stCls}">${escapeHtml(r.status)}</span></div>
+            <div class="exec-kind-cell"><span class="kind-badge ${badgeCls}">${escapeHtml(r.kind)}</span></div>
+            <div class="exec-tokens"><span class="exec-metric-lbl">Tokens:</span>${r.tokIn} / ${r.tokOut}</div>
+            <div class="exec-cost-gem"><span class="exec-metric-lbl">IA:</span>${escapeHtml(fmtMoneyFromBrl(r.gemBrl, 4))}</div>
+            <div class="exec-cost-x"><span class="exec-metric-lbl">X:</span>${escapeHtml(fmtMoneyFromUsd(xUnitUsd, 4))}</div>
           </div>
         `;
       }).join("");
@@ -2031,7 +2550,7 @@
         `Base ${fmtMoneyFromUsd(xCapUsd, 2)} • Gasto ${fmtMoneyFromUsd(xSpentUsd, 4)} (Câmbio R$ ${fx.toFixed(4).replace(".", ",")})`;
 
       const balGLabelEl = document.getElementById("balGLabel");
-      if (balGLabelEl) balGLabelEl.textContent = `Saldo Google AI (Conferido: ${fmtBrl(gCapBrl, 2)})`;
+      if (balGLabelEl) balGLabelEl.textContent = `Saldo Google AI (Base + Recargas: ${fmtBrl(gCapBrl, 2)})`;
       document.getElementById("balGMain").textContent = fmtMoneyFromBrl(gRemBrl, 2);
       document.getElementById("balGSub").textContent = `Base ${fmtBrl(gCapBrl, 2)} • Gasto log IA ${fmtMoneyFromBrl(gSpentBrl, 4)}`;
 
@@ -2041,33 +2560,61 @@
 
       const nowSp = getSpNow();
       const todayStr = nowSp.toLocaleDateString("sv-SE");
-      const spentToday = appState.rows
-        .filter(r => (r.dateOnly || normalizeDateStr(r.dt)) === todayStr)
-        .reduce((a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + (b.xUsd > 0 ? b.xUsd * fx : b.xBrl))), 0);
+      const sevenAgoStr = new Date(nowSp.getTime() - 6 * 86400000).toLocaleDateString("sv-SE");
 
-      const activeDays = new Set(appState.rows.map(r => r.dateOnly || normalizeDateStr(r.dt)).filter(Boolean));
-      const daysDiv = Math.max(1, activeDays.size);
-      const avgXUsdDay = xSpentUsd / daysDiv;
-      const avgGemBrlDay = gSpentBrl / daysDiv;
+      const todayRows = appState.rows.filter(r => (r.dateOnly || normalizeDateStr(r.dt)) === todayStr);
+      const spentToday = todayRows.reduce(
+        (a, b) => a + (typeof b.totalBrl === "number" && b.totalBrl > 0 ? b.totalBrl : (b.gemBrl + (b.xUsd > 0 ? b.xUsd * fx : b.xBrl))),
+        0
+      );
+
+      // Status do Copiloto da Manhã hoje
+      const copRowToday = todayRows.find(r => /\bcopiloto:\d+/i.test(String(r.desc || "")));
+      const copBadge = document.getElementById("copilotBadge");
+      if (copBadge) {
+        if (copRowToday) {
+          const mCop = String(copRowToday.desc || "").match(/\bcopiloto:(\d+)/i);
+          const nCop = mCop ? mCop[1] : "3";
+          copBadge.className = "gov-badge copilot-ok";
+          copBadge.textContent = `Copiloto Manhã: ${nCop} replies prontos`;
+        } else {
+          copBadge.className = "gov-badge copilot-wait";
+          copBadge.textContent = "Copiloto Manhã: aguardando";
+        }
+      }
+
+      // Autonomia pelo ritmo recente (últimos 7 dias) para não ser distorcida por testes antigos da X API
+      const recentRows = appState.rows.filter(r => (r.dateOnly || normalizeDateStr(r.dt)) >= sevenAgoStr);
+      const ratePool = recentRows.length ? recentRows : appState.rows;
+      const rateDaysSet = new Set(ratePool.map(r => r.dateOnly || normalizeDateStr(r.dt)).filter(Boolean));
+      const daysDiv = Math.max(1, rateDaysSet.size);
+
+      const recentXUsd = ratePool.reduce((a, b) => a + (b.xUsd > 0 ? b.xUsd : b.xBrl / (b.usdBrl || fx)), 0);
+      const recentGemBrl = ratePool.reduce((a, b) => a + b.gemBrl, 0);
+      const avgXUsdDay = recentXUsd / daysDiv;
+      const avgGemBrlDay = recentGemBrl / daysDiv;
+
       const estXDays = avgXUsdDay > 0 ? (xRemUsd / avgXUsdDay) : null;
       const estGemDays = avgGemBrlDay > 0 ? (gRemBrl / avgGemBrlDay) : null;
-      const minDays = [estXDays, estGemDays].filter(v => v !== null);
-      const autText = minDays.length ? `${Math.min(...minDays).toFixed(1)}d` : "—";
+
+      const xDaysTxt = estXDays !== null ? `${estXDays.toFixed(1)}d` : "Buffer Free (US$ 0/d)";
+      const gDaysTxt = estGemDays !== null ? `${estGemDays.toFixed(1)}d` : "—";
+      const minDaysArr = [estXDays, estGemDays].filter(v => v !== null);
+      const minDaysVal = minDaysArr.length ? Math.min(...minDaysArr) : null;
 
       const killLimit = appState.dailyKillSwitchBrl || 15.0;
       const banner = document.getElementById("govBanner");
       const badge = document.getElementById("govBadge");
       banner.classList.remove("warn", "alert");
 
-      const xDaysTxt = estXDays !== null ? `${estXDays.toFixed(1)}d` : "—";
-      const gDaysTxt = estGemDays !== null ? `${estGemDays.toFixed(1)}d` : "—";
+      const rateLabel = recentRows.length ? `ritmo ${daysDiv}d` : "média geral";
       document.getElementById("govBannerText").textContent =
-        `Kill-switch diário: ${fmtBrl(spentToday, 2)} / ${fmtBrl(killLimit, 2)} • Autonomia estimada: X ${xDaysTxt} | Gemini ${gDaysTxt}`;
+        `Kill-switch diário: ${fmtBrl(spentToday, 2)} / ${fmtBrl(killLimit, 2)} • Autonomia (${rateLabel}): X ${xDaysTxt} | Gemini ${gDaysTxt}`;
 
       if (spentToday >= killLimit) {
         banner.classList.add("alert");
         badge.textContent = "KILL-SWITCH ATIVO";
-      } else if (autText !== "—" && parseFloat(autText) < appState.alertDaysThreshold) {
+      } else if (minDaysVal !== null && minDaysVal < appState.alertDaysThreshold) {
         banner.classList.add("warn");
         badge.textContent = `SALDO BAIXO (< ${appState.alertDaysThreshold}d)`;
       } else {
@@ -2118,7 +2665,7 @@
 
       document.getElementById("pTitleG").textContent = `Google AI • ${labelSuffix}`;
       document.getElementById("pMainG").textContent = fmtMoneyFromBrl(gBrl, dec);
-      document.getElementById("pSubG").textContent = fmtUsd(gBrl / fx, 4);
+      document.getElementById("pSubG").textContent = appState.currency === "BRL" ? fmtUsd(gBrl / fx, 4) : fmtBrl(gBrl, 4);
 
       document.getElementById("pTitleT").textContent = `Total • ${labelSuffix}`;
       document.getElementById("pMainT").textContent = fmtMoneyFromBrl(tBrl, dec);
@@ -2127,14 +2674,24 @@
 
     function renderCharts() {
       const fx = getFx();
+      const isUsd = appState.currency === "USD";
+      const currSym = isUsd ? "US$" : "R$";
+
+      const dailyTitle = document.getElementById("dailyChartTitle");
+      const serviceTitle = document.getElementById("serviceChartTitle");
+      if (dailyTitle) dailyTitle.textContent = `Evolução Diária de Custos (${currSym})`;
+      if (serviceTitle) serviceTitle.textContent = `Peso por Serviço (${currSym})`;
+
       const byDay = {};
       appState.rows.forEach(r => {
         const d = r.dateOnly || normalizeDateStr(r.dt);
         if (!d) return;
         if (!byDay[d]) byDay[d] = { x: 0, g: 0 };
         const xValBrl = r.xUsd > 0 ? r.xUsd * fx : r.xBrl;
-        byDay[d].x += xValBrl;
-        byDay[d].g += r.gemBrl;
+        const xVal = isUsd ? (xValBrl / fx) : xValBrl;
+        const gVal = isUsd ? (r.gemBrl / fx) : r.gemBrl;
+        byDay[d].x += xVal;
+        byDay[d].g += gVal;
       });
       const days = Object.keys(byDay).sort().slice(-14);
 
@@ -2144,8 +2701,8 @@
         data: {
           labels: days.map(d => d.slice(5).split("-").reverse().join("/")),
           datasets: [
-            { label: "X API (R$)", data: days.map(d => +byDay[d].x.toFixed(4)), backgroundColor: "#38bdf8", borderRadius: 4 },
-            { label: "Google AI (R$)", data: days.map(d => +byDay[d].g.toFixed(4)), backgroundColor: "#a78bfa", borderRadius: 4 },
+            { label: `X API (${currSym})`, data: days.map(d => +byDay[d].x.toFixed(4)), backgroundColor: "#38bdf8", borderRadius: 4 },
+            { label: `Google AI (${currSym})`, data: days.map(d => +byDay[d].g.toFixed(4)), backgroundColor: "#a78bfa", borderRadius: 4 },
           ],
         },
         options: {
@@ -2159,14 +2716,16 @@
         },
       });
 
-      const sumX = appState.rows.reduce((a, b) => a + (b.xUsd > 0 ? b.xUsd * fx : b.xBrl), 0);
-      const sumG = appState.rows.reduce((a, b) => a + b.gemBrl, 0);
+      const sumXBrl = appState.rows.reduce((a, b) => a + (b.xUsd > 0 ? b.xUsd * fx : b.xBrl), 0);
+      const sumGBrl = appState.rows.reduce((a, b) => a + b.gemBrl, 0);
+      const sumX = isUsd ? (sumXBrl / fx) : sumXBrl;
+      const sumG = isUsd ? (sumGBrl / fx) : sumGBrl;
 
       if (appState.serviceChart) appState.serviceChart.destroy();
       appState.serviceChart = new Chart(document.getElementById("serviceWeightChart"), {
         type: "doughnut",
         data: {
-          labels: ["X API (R$)", "Google AI (R$)"],
+          labels: [`X API (${currSym})`, `Google AI (${currSym})`],
           datasets: [{
             data: [+sumX.toFixed(4), +sumG.toFixed(4)],
             backgroundColor: ["#38bdf8", "#a78bfa"],
@@ -2185,6 +2744,14 @@
 
     function renderRecentTable() {
       const fx = getFx();
+      const currSym = appState.currency === "USD" ? "US$" : "R$";
+      const thGem = document.getElementById("thGemCurr");
+      const thX = document.getElementById("thXCurr");
+      const thTot = document.getElementById("thTotCurr");
+      if (thGem) thGem.textContent = `Gemini (${currSym})`;
+      if (thX) thX.textContent = `X API (${currSym})`;
+      if (thTot) thTot.textContent = `Total (${currSym})`;
+
       const tbody = document.getElementById("recentLogBody");
       const top20 = appState.rows.slice(0, 20);
       if (!top20.length) {
@@ -2192,20 +2759,22 @@
         return;
       }
       tbody.innerHTML = top20.map(r => {
-        const xValBrl = r.xUsd > 0 ? r.xUsd * fx : r.xBrl;
-        const tot = r.gemBrl + xValBrl;
+        const histFx = (r.usdBrl && r.usdBrl > 0) ? r.usdBrl : fx;
+        const xValUsd = r.xUsd > 0 ? r.xUsd : (r.xBrl / histFx);
+        const xValBrl = r.xUsd > 0 ? (r.xUsd * histFx) : r.xBrl;
+        const totBrl = r.gemBrl + xValBrl;
         const stCls = statusClass(r.status);
         return `
           <tr>
-            <td>${r.dt}</td>
-            <td><strong>${r.slot}</strong></td>
-            <td><span class="st-pill ${stCls}">${r.status || "PUBLICADO"}</span></td>
-            <td>${fmtBrl(fx, 2)}</td>
+            <td>${escapeHtml(r.dt)}</td>
+            <td><strong>${escapeHtml(r.slot)}</strong></td>
+            <td><span class="st-pill ${stCls}">${escapeHtml(r.status || "PUBLICADO")}</span></td>
+            <td>${escapeHtml(fmtBrl(histFx, 4))}</td>
             <td>${r.tokIn} / ${r.tokOut}</td>
             <td>${r.imgs || 0}</td>
-            <td>${fmtBrl(r.gemBrl, 4)}</td>
-            <td>${fmtBrl(xValBrl, 4)}</td>
-            <td><strong>${fmtBrl(tot, 4)}</strong></td>
+            <td>${escapeHtml(fmtMoneyFromBrl(r.gemBrl, 4))}</td>
+            <td>${escapeHtml(fmtMoneyFromUsd(xValUsd, 4))}</td>
+            <td><strong>${escapeHtml(fmtMoneyFromBrl(totBrl, 4))}</strong></td>
           </tr>
         `;
       }).join("");
@@ -2256,11 +2825,11 @@
 
       tbody.innerHTML = merged.slice(0, 20).map(e => `
         <tr>
-          <td>${e.dt}</td>
-          <td><strong>${e.slot}</strong></td>
-          <td><span class="st-pill ${statusClass(e.etapa)}">${e.etapa}</span></td>
-          <td class="wrap-cell">${e.motivo}</td>
-          <td class="wrap-cell">${e.detalhe}</td>
+          <td>${escapeHtml(e.dt)}</td>
+          <td><strong>${escapeHtml(e.slot)}</strong></td>
+          <td><span class="st-pill ${statusClass(e.etapa)}">${escapeHtml(e.etapa)}</span></td>
+          <td class="wrap-cell">${escapeHtml(e.motivo)}</td>
+          <td class="wrap-cell">${escapeHtml(e.detalhe)}</td>
         </tr>
       `).join("");
     }
@@ -2268,8 +2837,8 @@
     function renderProjections() {
       const fx = getFx();
       const isBufferMode = appState.simPublisher === "buffer";
-      const postsPerDay = num(document.getElementById("postsPerDaySlider").value, 10);
-      const imgRatio = num(document.getElementById("imgRatioSlider").value, 15) / 100;
+      const postsPerDay = num(document.getElementById("postsPerDaySlider").value, 15);
+      const imgRatio = num(document.getElementById("imgRatioSlider").value, 13) / 100;
       const xTextUsd = num(document.getElementById("xPostCostInput").value, 0.015);
       const xMediaUsd = num(document.getElementById("xMediaCostInput").value, 0.020);
 
@@ -2284,7 +2853,7 @@
 
       if (simSub) {
         simSub.textContent = isBufferMode
-          ? "Simulação no modo Buffer Free (US$ 0,00 na X API; apenas consumo de Google AI)"
+          ? "Simulação calibrada para a grade de 17 slots (17 dias úteis / 10 FDS ≈ 15/dia) no modo Buffer Free (US$ 0 na X API)"
           : "Simulação no modo X API Direto (soma consumo de Google AI + tarifas unitárias da X API)";
       }
       if (xPostBox) xPostBox.classList.toggle("is-zeroed", isBufferMode);
@@ -2335,6 +2904,41 @@
       renderProjections();
     }
 
+    document.getElementById("scheduleGrid").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-slot-open]");
+      if (!card) return;
+      openSlotModal(card.dataset.slotOpen);
+    });
+
+    document.getElementById("scheduleGrid").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const card = e.target.closest("[data-slot-open]");
+      if (!card) return;
+      e.preventDefault();
+      openSlotModal(card.dataset.slotOpen);
+    });
+
+    document.getElementById("btnCloseModal").addEventListener("click", closeSlotModal);
+    document.getElementById("postModalBackdrop").addEventListener("click", (e) => {
+      if (e.target.id === "postModalBackdrop") closeSlotModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSlotModal();
+    });
+
+    document.getElementById("btnCopyModalTweet").addEventListener("click", async () => {
+      if (!appState.activeModalText) return;
+      const btn = document.getElementById("btnCopyModalTweet");
+      try {
+        await navigator.clipboard.writeText(appState.activeModalText);
+        btn.textContent = "Copiado ✓";
+        setTimeout(() => { btn.textContent = "Copiar texto"; }, 1800);
+      } catch {
+        btn.textContent = "Falha ao copiar";
+        setTimeout(() => { btn.textContent = "Copiar texto"; }, 1800);
+      }
+    });
+
     document.getElementById("periodTabs").addEventListener("click", (e) => {
       const btn = e.target.closest(".period-tab");
       if (!btn || !btn.dataset.period) return;
@@ -2362,7 +2966,20 @@
       renderProjections();
     });
 
-    ["fxInput", "postsPerDaySlider", "imgRatioSlider", "initGemBrlInput", "initXUsdInput", "xPostCostInput", "xMediaCostInput"]
+    document.getElementById("fxInput").addEventListener("input", () => {
+      appState.userEditedFx = true;
+      renderAll();
+    });
+    document.getElementById("initXUsdInput").addEventListener("input", () => {
+      appState.userEditedInitX = true;
+      renderAll();
+    });
+    document.getElementById("initGemBrlInput").addEventListener("input", () => {
+      appState.userEditedInitGem = true;
+      renderAll();
+    });
+
+    ["postsPerDaySlider", "imgRatioSlider", "xPostCostInput", "xMediaCostInput"]
       .forEach(id => document.getElementById(id).addEventListener("input", renderAll));
 
     appState.mediaUrlOverride = localStorage.getItem("pdd_media_url") || "";
