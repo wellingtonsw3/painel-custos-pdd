@@ -1768,6 +1768,10 @@
           chips.push(`<a class="obs-chip chip-link" href="https://x.com/PracaDoDinheiro/status/${escapeHtml(tid)}" target="_blank" rel="noopener noreferrer">Post X ↗</a>`);
         } else if (/^buffer_id=/i.test(part) || /^slot_\d+:/i.test(part) || /^voice_fix_/i.test(part)) {
           // Metadados internos verbosos omitidos dos chips (tokens já aparecem na coluna dedicada)
+        } else if (/^b3:feriado$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-fb">Feriado B3</span>');
+        } else if (/^b3:cinzas_13h$/i.test(part)) {
+          chips.push('<span class="obs-chip chip-fb">Cinzas (B3 13h)</span>');
         } else if (/^estilo:fora_da_caixa_foto$/i.test(part)) {
           chips.push('<span class="obs-chip chip-cop">Fora da Caixa • Foto R$ 0</span>');
         } else if (/^estilo:fora_da_caixa_texto$/i.test(part)) {
@@ -2300,14 +2304,104 @@
       if (mediaEl) mediaEl.innerHTML = "";
     }
 
+    function getEasterDate(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month - 1, day);
+    }
+
+    function fmtYmdLocal(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function addDaysLocal(baseDate, deltaDays) {
+      return new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + deltaDays);
+    }
+
+    function getB3HolidaysMap(year) {
+      const easter = getEasterDate(year);
+      const map = {
+        [`${year}-01-01`]: "Confraternização Universal",
+        [fmtYmdLocal(addDaysLocal(easter, -48))]: "Carnaval (Segunda)",
+        [fmtYmdLocal(addDaysLocal(easter, -47))]: "Carnaval (Terça)",
+        [fmtYmdLocal(addDaysLocal(easter, -2))]: "Sexta-feira Santa",
+        [`${year}-04-21`]: "Tiradentes",
+        [`${year}-05-01`]: "Dia do Trabalho",
+        [fmtYmdLocal(addDaysLocal(easter, 60))]: "Corpus Christi",
+        [`${year}-09-07`]: "Independência do Brasil",
+        [`${year}-10-12`]: "Nossa Senhora Aparecida",
+        [`${year}-11-02`]: "Finados",
+        [`${year}-11-15`]: "Proclamação da República",
+        [`${year}-11-20`]: "Consciência Negra",
+        [`${year}-12-24`]: "Véspera de Natal (sem pregão B3)",
+        [`${year}-12-25`]: "Natal",
+        [`${year}-12-31`]: "Véspera de Ano Novo (sem pregão B3)",
+      };
+      const dec31Dow = new Date(year, 11, 31).getDay();
+      if (dec31Dow === 6) {
+        map[`${year}-12-30`] = "Último dia útil do ano (sem pregão B3)";
+      } else if (dec31Dow === 0) {
+        map[`${year}-12-29`] = "Último dia útil do ano (sem pregão B3)";
+      }
+      return map;
+    }
+
+    function getB3CalendarInfo(dateObj) {
+      const y = dateObj.getFullYear();
+      const dow = dateObj.getDay();
+      const isWeekend = dow === 0 || dow === 6;
+      const ymd = fmtYmdLocal(dateObj);
+      const holidays = getB3HolidaysMap(y);
+      const holidayName = holidays[ymd] || "";
+      const isHoliday = Boolean(holidayName) && !isWeekend;
+      const ashWedYmd = fmtYmdLocal(addDaysLocal(getEasterDate(y), -46));
+      const isAshWednesday = ymd === ashWedYmd && !isWeekend && !isHoliday;
+      const isNoTradingDay = isWeekend || isHoliday;
+
+      let label = "Dia Útil";
+      if (isHoliday) {
+        label = `Feriado B3 — ${holidayName}`;
+      } else if (isWeekend) {
+        label = "Fim de Semana";
+      } else if (isAshWednesday) {
+        label = "Quarta de Cinzas (B3 abre às 13:00)";
+      }
+      return { ymd, isWeekend, isHoliday, holidayName, isAshWednesday, isNoTradingDay, label };
+    }
+
+    function filterScheduleForDate(scheduleList, dateObj) {
+      const cal = getB3CalendarInfo(dateObj);
+      let list = scheduleList;
+      if (cal.isNoTradingDay) {
+        list = scheduleList.filter(item => item.weekend);
+      } else if (cal.isAshWednesday) {
+        list = scheduleList.filter(item => item.weekend || item.time >= "13:00");
+      }
+      return list.length ? list : scheduleList;
+    }
+
     function renderSchedule() {
       const nowSp = getSpNow();
       const todayStr = nowSp.toLocaleDateString("sv-SE");
-      const isWeekend = nowSp.getDay() === 0 || nowSp.getDay() === 6;
+      const b3Cal = getB3CalendarInfo(nowSp);
       const nowMins = nowSp.getHours() * 60 + nowSp.getMinutes();
 
-      const eligible = appState.schedule.filter(item => (isWeekend ? item.weekend : true));
-      const pool = eligible.length ? eligible : appState.schedule;
+      const pool = filterScheduleForDate(appState.schedule, nowSp);
 
       const postedToday = new Set();
       const postedInfoToday = {};
@@ -2400,9 +2494,8 @@
       }
 
       if (!nextItem) {
-        const tomorrow = new Date(nowSp.getTime() + 86400000);
-        const tomWeekend = tomorrow.getDay() === 0 || tomorrow.getDay() === 6;
-        const tomPool = appState.schedule.filter(item => (tomWeekend ? item.weekend : true));
+        const tomorrow = addDaysLocal(nowSp, 1);
+        const tomPool = filterScheduleForDate(appState.schedule, tomorrow);
         nextItem = (tomPool[0] || appState.schedule[0]);
         const [hh, mm] = nextItem.time.split(":").map(Number);
         minsUntil = (24 * 60 - nowMins) + (hh * 60 + mm);
@@ -2416,12 +2509,12 @@
       document.getElementById("nextPostTitle").textContent =
         `Slot ${nextItem.slot} • ${nextItem.time} (${nextDayLabel}) — ${nextItem.topic}`;
       document.getElementById("nextPostSub").textContent =
-        `Agora: ${nowSp.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} • Grade de ${isWeekend ? "Fim de Semana" : "Dia Útil"}`;
+        `Agora: ${nowSp.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} • Grade de ${b3Cal.label}`;
       document.getElementById("nextPostCountdown").textContent = cdStr;
       applyKindBadge(document.getElementById("nextPostBadge"), nextItem.kind);
 
       document.getElementById("scheduleSub").textContent =
-        `Grade ativa de ${isWeekend ? "Fim de Semana" : "Dia Útil"} (${pool.length} slots) • Clique em qualquer slot publicado hoje para ler o post e ver a mídia`;
+        `Grade ativa de ${b3Cal.label} (${pool.length} slots) • Clique em qualquer slot publicado hoje para ler o post e ver a mídia`;
 
       let countPub = 0;
       let countBuf = 0;
@@ -2531,6 +2624,11 @@
         `<span class="sched-sum-pill pub">Hoje: ${countPub}/${pool.length} publicados</span>`,
         `<span class="sched-sum-pill pend">Pendentes: ${countPend}</span>`,
       ];
+      if (b3Cal.isHoliday) {
+        summaryPills.unshift(`<span class="sched-sum-pill pend">B3 sem pregão • ${escapeHtml(b3Cal.holidayName)}</span>`);
+      } else if (b3Cal.isAshWednesday) {
+        summaryPills.unshift(`<span class="sched-sum-pill pend">Quarta de Cinzas • B3 abre às 13:00</span>`);
+      }
       if (countCatchup > 0) summaryPills.push(`<span class="sched-sum-pill pend">Em catch-up: ${countCatchup}</span>`);
       if (countErr > 0) summaryPills.push(`<span class="sched-sum-pill err">Com erro: ${countErr}</span>`);
       if (countPub > 0) summaryPills.push(`<span class="sched-sum-pill buf">Buffer: ${countBuf} • X-API: ${countX}</span>`);
